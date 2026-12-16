@@ -1,0 +1,308 @@
+// 浏览器预览资源
+export var WebDefine;
+(function (WebDefine) {
+    // 本机选择记录
+    WebDefine.STORAGE_KEY = "preview-phone:settings";
+    // 限定在预览工具栏和机身上的样式
+    WebDefine.STYLE = `
+        .toolbar.preview-phone-toolbar:not(.hide) {
+            box-sizing:border-box; flex:none; flex-wrap:wrap; align-items:center; align-content:center; gap:8px 10px;
+            height:auto; min-height:52px; padding:7px 58px 7px 12px;
+            border-bottom:1px solid oklab(0.97807 -0.006599 -0.028239 / .10);
+            background:oklch(0.2326 0.014 253.1);
+            color:oklch(0.97807 0.029 256.847); font:400 12px/18px system-ui,sans-serif;
+        }
+        .preview-phone-toolbar > .item { margin:0; padding:0; min-width:0; }
+        .preview-phone-toolbar :is(button, select, input[type=number]),
+        .preview-phone-toolbar #view-select .view-select {
+            box-sizing:border-box; min-height:32px; padding:0 9px; border:1px solid transparent;
+            border-radius:8px; background:#262d35; color:inherit; font:inherit; color-scheme:dark; box-shadow:none;
+        }
+        .preview-phone-toolbar :is(button, select):enabled { cursor:pointer; }
+        .preview-phone-toolbar :is(button, select):enabled:hover,
+        .preview-phone-toolbar :is(#view-select .view-select, #preview-phone-model, #opts-debug-mode, #preview-phone-controls > select):hover {
+            background-color:#414d5d;
+        }
+        .preview-phone-toolbar {
+            --preview-chevron:var(--preview-ui-chevron,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 4.5 3.5 3 3.5-3' fill='none' stroke='%23b1bfce' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"));
+            --preview-accent:oklch(58% .233 277.117);
+            --preview-accent-text:oklch(96% .018 272.314);
+            --preview-group:oklab(0.97807 -0.006599 -0.028239 / .07);
+        }
+        .preview-phone-toolbar button.checked:not(#btn-rotate) {
+            color:var(--preview-accent-text); background:var(--preview-accent); box-shadow:none;
+        }
+        .preview-phone-toolbar :is(button, select, input, #view-select):focus-visible {
+            outline:2px solid #b6caff; outline-offset:2px;
+        }
+        .preview-phone-toolbar :is(button, select, input):disabled { opacity:.55; }
+        .preview-phone-toolbar input[type=checkbox] { width:16px; height:16px; margin:0; accent-color:#7468ed; }
+        .preview-phone-toolbar .preview-device-group {
+            display:flex; align-items:center; min-width:0; max-width:100%;
+        }
+        .preview-phone-toolbar .preview-device-group > .item:has(> #view-select) {
+            display:flex; align-items:center; padding:2px;
+            min-width:0; box-sizing:border-box; margin:0;
+            border-radius:10px 0 0 10px;
+            background:var(--preview-group);
+        }
+        .preview-phone-toolbar .preview-device-group > .item:has(> #btn-rotate) {
+            display:flex; align-items:center; flex:none; margin:0; padding:2px;
+            border-radius:0 10px 10px 0;
+            background:var(--preview-group);
+        }
+        .preview-phone-toolbar #view-select,
+        .preview-phone-toolbar #preview-phone-model {
+            box-sizing:border-box; width:max-content; max-width:300px; height:32px; min-height:32px;
+            padding:0; border:0; border-radius:8px; background:transparent;
+            color:inherit; font:inherit; line-height:18px; box-shadow:none;
+        }
+        .preview-phone-toolbar select#preview-phone-model,
+        .preview-phone-toolbar select:not([data-preview-accessory] select) {
+            appearance:none; height:32px; padding:0 30px 0 var(--preview-select-start, 10px);
+            background-image:var(--preview-chevron);
+            background-position:right 10px center; background-size:12px; background-repeat:no-repeat;
+        }
+        .preview-phone-toolbar :is(#opts-debug-mode, #preview-phone-model) {
+            field-sizing:content; min-width:72px; max-width:300px;
+        }
+        .preview-phone-toolbar #opts-debug-mode { anchor-name:--preview-debug-trigger; }
+        .preview-phone-toolbar #preview-phone-model { anchor-name:--preview-model-trigger; }
+        .preview-phone-toolbar #preview-phone-controls > select { anchor-name:--preview-mode-trigger; }
+        .preview-phone-toolbar #opts-debug-mode::picker(select) { position-anchor:--preview-debug-trigger; }
+        .preview-phone-toolbar #preview-phone-model::picker(select) { position-anchor:--preview-model-trigger; }
+        .preview-phone-toolbar #preview-phone-controls > select::picker(select) { position-anchor:--preview-mode-trigger; }
+        .preview-phone-toolbar #preview-phone-controls > select { field-sizing:content; }
+        .preview-phone-toolbar :is(select, #view-select .view-select):focus-visible {
+            outline:2px solid #b6caff; outline-offset:-2px;
+        }
+        .preview-phone-toolbar #view-select .view-select {
+            display:flex; align-items:center; gap:8px; width:100%; height:32px;
+            padding:0 10px; border:0; line-height:18px;
+        }
+        .preview-phone-toolbar #view-select .view-select .label { min-width:0; flex:1 1 auto; }
+        .preview-phone-toolbar #view-select .view-select .label span {
+            display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+        }
+        .preview-phone-toolbar #view-select .arrow-triangle {
+            position:static; flex:none; width:12px; height:12px; margin:0;
+            border:0; transform:none; background:var(--preview-chevron) center/contain no-repeat;
+        }
+        .preview-phone-toolbar #view-select .arrow-triangle::after { content:none; }
+        .preview-phone-toolbar #btn-rotate {
+            display:inline-flex; align-items:center; justify-content:center;
+            width:32px; height:32px; padding:0; font-size:0; line-height:0; background:transparent;
+        }
+        .preview-phone-toolbar #btn-rotate:hover { background-color:#343e4a; }
+        .preview-phone-toolbar #btn-rotate::before {
+            content:""; width:18px; height:18px; background:currentColor;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect opacity='.4' x='2' y='2' width='7' height='11' rx='1.5'/%3E%3Crect x='11' y='15' width='11' height='7' rx='1.5'/%3E%3Cpath d='M11.5 5.5h3a3 3 0 0 1 3 3V12m-2-2 2 2 2-2'/%3E%3C/svg%3E") center/contain no-repeat;
+        }
+        .preview-phone-toolbar #btn-rotate.checked::before { transform:scaleX(-1) rotate(90deg); }
+        .preview-phone-toolbar #view-select { anchor-name:--preview-native-device-trigger; }
+        .preview-phone-toolbar #view-select .options {
+            top:calc(100% + 5px); padding:0; overflow:hidden;
+            border:1px solid #414b57; border-radius:10px;
+            background:oklch(25.33% .016 252.42); box-shadow:0 8px 24px #0006;
+        }
+        .preview-phone-toolbar #view-select ul {
+            box-sizing:border-box; max-height:min(298px, 55vh); overflow-y:auto; padding:4px; border:0;
+            background:transparent; color:#eaf1fa; color-scheme:dark;
+            scrollbar-width:thin; scrollbar-color:#535f71 transparent;
+        }
+        .preview-phone-toolbar select::picker(select) {
+            box-sizing:border-box; padding:4px; border:1px solid #414b57; border-radius:10px;
+            background:oklch(25.33% .016 252.42); color:#eaf1fa; color-scheme:dark;
+            scrollbar-width:thin; scrollbar-color:#535f71 transparent;
+        }
+        .preview-phone-toolbar #view-select li,
+        .preview-phone-toolbar select option {
+            min-height:28px; padding:5px 8px; border-radius:6px; line-height:18px;
+        }
+        .preview-phone-toolbar #view-select li.separator {
+            min-height:1px; height:1px; margin:4px; padding:0; background:#414b57;
+        }
+        .preview-phone-toolbar #view-select li[data-device]:hover,
+        .preview-phone-toolbar select option:hover { background-color:#343e4a; }
+        .preview-phone-toolbar #view-select li.selected,
+        .preview-phone-toolbar #view-select li.selected:hover,
+        .preview-phone-toolbar select option:checked {
+            background:var(--preview-accent); color:var(--preview-accent-text);
+        }
+        @supports (position-anchor:--preview-native-device-trigger) {
+            .preview-phone-toolbar #view-select .options {
+                position:fixed; position-anchor:--preview-native-device-trigger;
+                inset:calc(anchor(bottom) + 5px) 8px auto; justify-self:anchor-center;
+                width:max-content; min-width:anchor-size(width); max-width:calc(100dvw - 16px);
+                position-try-fallbacks:flip-block;
+            }
+        }
+        @supports (appearance:base-select) {
+            .preview-phone-toolbar select,
+            .preview-phone-toolbar select::picker(select) { appearance:base-select; }
+            .preview-phone-toolbar select { align-items:center; }
+            .preview-phone-toolbar select:not([data-preview-accessory] select)::picker(select) {
+                margin:5px 0 0; width:max-content; min-width:anchor-size(width);
+                max-width:calc(100dvw - 16px); max-height:min(380px, 55vh);
+                position-area:none; inset:anchor(bottom) 8px auto;
+                justify-self:anchor-center; position-try-fallbacks:flip-block;
+            }
+            .preview-phone-toolbar select:not([data-preview-accessory] select)::picker-icon { content:none; }
+            .preview-phone-toolbar :is(#opts-debug-mode, #preview-phone-controls > select) option::checkmark { display:none; }
+            .preview-phone-toolbar select#preview-phone-model,
+            .preview-phone-toolbar select:not([data-preview-accessory] select) { appearance:base-select; }
+
+        }
+        .preview-phone-toolbar :is(.preview-toolbar-icon, #btn-show-fps) {
+            box-sizing:border-box; width:32px; height:32px; min-height:32px; padding:0;
+            text-align:center; vertical-align:middle; font-size:0; line-height:0;
+            border-radius:6px;
+        }
+        .preview-phone-toolbar :is(.preview-toolbar-icon, #btn-show-fps)::before {
+            content:""; display:inline-block; width:18px; height:18px; vertical-align:middle;
+            background:currentColor; mask:var(--preview-toolbar-icon) center/contain no-repeat;
+        }
+        .preview-phone-toolbar #btn-pause.checked::before {
+            mask-image:var(--preview-resume-icon);
+        }
+        .preview-phone-toolbar .preview-toolbar-icon.item { font-size:0 !important; }
+        .preview-phone-toolbar span.preview-toolbar-icon { display:inline-flex; align-items:center; justify-content:center; }
+        .preview-phone-toolbar label.preview-toolbar-icon { position:relative; padding:0; }
+        .preview-phone-toolbar label.preview-toolbar-icon > input[type=checkbox] {
+            position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;
+        }
+        .preview-phone-toolbar label.preview-toolbar-icon:has(input:checked) {
+            background:var(--preview-accent); color:var(--preview-accent-text);
+        }
+        .preview-phone-toolbar label.preview-toolbar-icon:has(input:focus-visible) {
+            outline:2px solid #b6caff; outline-offset:2px;
+        }
+        .preview-debug-group { display:contents; }
+        .preview-debug-group > .item:has(> :is(#opts-debug-mode, #btn-show-fps, #input-set-fps, #btn-pause)) {
+            display:flex; align-items:center; gap:4px; min-width:0; margin:0; padding:2px; border-radius:10px; background:var(--preview-group);
+        }
+        .preview-debug-group > .item:has(> #opts-debug-mode) { position:relative; }
+        .preview-debug-group > .item:has(> #opts-debug-mode) > .preview-toolbar-icon {
+            position:absolute; inset-inline-start:9px; top:50%; transform:translateY(-50%);
+            width:18px; height:18px; min-height:0; color:#c4cfdd; pointer-events:none;
+        }
+        .preview-debug-group > .item:has(> #input-set-fps) {
+            margin-left:-10px; border-radius:0 10px 10px 0;
+        }
+        .preview-debug-group > .item:has(> #btn-show-fps) { border-radius:10px 0 0 10px; }
+        .preview-phone-toolbar #opts-debug-mode { --preview-select-start:34px; line-height:18px; }
+        .preview-debug-group > .item:has(> #input-set-fps) {
+            justify-content:center; gap:7px; padding:2px 9px 2px 6px;
+        }
+        .preview-debug-group > .item:has(> #input-set-fps) > span {
+            order:1; margin:0; color:#c4cfdd; font-size:12px !important; line-height:18px; letter-spacing:.02em;
+        }
+        .preview-debug-group:has(> .item > #btn-pause + #btn-step) > .item:has(> #btn-step:only-child:not(.show)) {
+            display:none;
+        }
+        .preview-phone-toolbar #step-length.show {
+            display:flex; align-items:center; gap:7px; box-sizing:border-box;
+            padding:2px 9px; border-radius:10px; background:var(--preview-group);
+        }
+        .preview-phone-toolbar #step-length > span {
+            color:#c4cfdd; font-size:12px; line-height:18px; white-space:nowrap;
+        }
+        .preview-phone-toolbar :is(#input-set-fps, #step-length > input) {
+            appearance:textfield; box-sizing:border-box; width:46px; height:32px; min-height:32px;
+            padding:0 4px; border:1px solid #4b5666; border-radius:6px; text-align:center; font:inherit; line-height:18px;
+            font-variant-numeric:tabular-nums; background:#1b212a;
+        }
+        .preview-phone-toolbar #step-length > input { width:68px; }
+        .preview-phone-toolbar :is(#input-set-fps, #step-length > input):focus-visible {
+            border-color:#aabaf2; outline:2px solid #aabaf2; outline-offset:-2px;
+        }
+        .preview-phone-toolbar #input-set-fps::-webkit-inner-spin-button,
+        .preview-phone-toolbar #input-set-fps::-webkit-outer-spin-button {
+            appearance:none; margin:0;
+        }
+        .preview-phone-toolbar :is(#btn-pause, #btn-show-fps:not(.checked)) { background-color:transparent; }
+        .preview-phone-toolbar > #preview-phone-controls {
+            display:inline-flex; align-items:center; gap:5px; padding:2px;
+            border-radius:10px; background:var(--preview-group);
+        }
+        .preview-phone-toolbar :is(#view-select .view-select, #preview-phone-model, #opts-debug-mode, #preview-phone-controls > select) {
+            background-color:#333d4a;
+        }
+        #preview-phone-controls label { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0 6px; }
+        #preview-phone-controls .custom-size input { width:64px; }
+        #preview-phone-controls [hidden] { display:none; }
+        .preview-phone-toolbar > #preview-narrow-tools { display:none; }
+        @media (max-width:900px) {
+            .toolbar.preview-phone-toolbar:not(.hide) {
+                display:grid; grid-template-columns:36px minmax(70px,102px) minmax(74px,1fr) 80px;
+                gap:8px 0; padding:8px 52px 8px 8px; flex:none;
+            }
+            .preview-debug-group > .item:has(> #opts-debug-mode) > .preview-toolbar-icon { display:none; }
+            .preview-phone-toolbar > #preview-narrow-tools {
+                display:grid; place-items:center; grid-area:1 / 4; justify-self:end; width:36px; height:36px; min-height:36px;
+                padding:0; background:var(--preview-group); border-radius:10px;
+            }
+            .preview-phone-toolbar > #preview-narrow-tools[aria-expanded=true] {
+                background:var(--preview-accent);
+            }
+            .preview-phone-toolbar > #preview-phone-controls {
+                grid-area:2 / 1 / 3 / 3; justify-self:start;
+            }
+            .preview-phone-toolbar > [data-preview-accessory] {
+                grid-area:2 / 3 / 3 / 5; justify-self:start;
+            }
+            .preview-phone-toolbar .preview-device-group {
+                grid-area:1 / 1 / 2 / 5; justify-self:start; max-width:calc(100% - 44px);
+            }
+            .preview-phone-toolbar .preview-device-group :is(#view-select, #preview-phone-model) { min-width:0; }
+            .preview-phone-toolbar > .preview-debug-group {
+                display:none; grid-area:3 / 1 / 4 / 5; min-width:0;
+                flex-wrap:wrap; align-items:center; gap:8px;
+            }
+            .preview-phone-toolbar.preview-tools-open > .preview-debug-group { display:flex; }
+            .preview-debug-group > .item:has(> #input-set-fps) { margin-left:-8px; }
+            .preview-debug-group > .item:has(> #opts-debug-mode) { order:1; max-width:100%; }
+            .preview-phone-toolbar #opts-debug-mode {
+                width:auto; min-width:0; max-width:100%; --preview-select-start:10px;
+            }
+            .preview-debug-group > #step-length { order:2; }
+        }
+        @media (371px <= width <= 900px) {
+            .preview-phone-toolbar:not(.preview-phone-model-active) > [data-preview-accessory] {
+                margin-left:-36px;
+            }
+        }
+        @media (max-width:370px) {
+            .preview-phone-toolbar > [data-preview-accessory] {
+                grid-area:3 / 1 / 4 / 4; justify-self:start;
+            }
+            .preview-phone-toolbar > .preview-debug-group { grid-row:4; }
+        }
+        #preview-phone-model[hidden], .toolbar.preview-phone-model-active #view-select { display:none; }
+        #GameDiv.preview-phone-active { flex:none; overflow:visible; isolation:isolate;
+            left:var(--preview-phone-center-x, 0px); top:var(--preview-phone-center-y, 0px); }
+        #GameDiv.preview-phone-active #Cocos3dGameContainer { border-radius:inherit; overflow:hidden; }
+        #GameDiv.preview-phone-active { border-radius:calc(var(--preview-phone-radius) * var(--preview-phone-scale)); }
+        #preview-phone-shell { position:absolute; left:0; top:0; border-radius:var(--preview-phone-radius); pointer-events:none; z-index:9;
+            transform:scale(var(--preview-phone-scale,1)); transform-origin:0 0;
+        }
+        #preview-phone-shell[hidden], #preview-phone-shell [hidden] { display:none; }
+        #preview-phone-body { position:absolute; pointer-events:none; transform-origin:0 0; z-index:-1;
+            --fsh:0 20px 60px rgba(0,0,0,.55); }
+        #preview-phone-body > div { position:absolute; }
+        #preview-phone-shell .cutout { position:absolute; left:calc(50% + var(--cutout-offset)); top:var(--cutout-top);
+            width:var(--cutout-width); height:var(--cutout-height); transform:translateX(-50%); background:#000; }
+        [data-preview-phone-shape=drop] .cutout { border-radius:0 0 50% 50%; }
+        [data-preview-phone-shape=notch] .cutout { border-radius:0 0 18px 18px; }
+        [data-preview-phone-shape=hole] .cutout { border-radius:50%; box-shadow:0 0 0 1.5px #2a2f3a; }
+        [data-preview-phone-shape=island] .cutout { border-radius:24px; }
+        [data-preview-phone-landscape] #preview-phone-shell .cutout {
+            top:calc(50% - var(--cutout-offset)); left:calc(var(--cutout-top) + var(--cutout-height) / 2);
+            transform:translate(-50%,-50%) rotate(-90deg); }
+        #preview-phone-shell .gesture { position:absolute; width:108px; height:4px; border-radius:2px;
+            background:#dfe3ea; left:50%; bottom:10px; transform:translateX(-50%); }
+        #preview-phone-shell[data-preview-phone-ios] .gesture { width:134px; height:5px; border-radius:3px; bottom:8px; }
+        #preview-phone-shell .safe { position:absolute; border:1px dashed #39ca93; background:#1cc47712; }
+        #preview-phone-shell .glass-detail { position:absolute; inset:0; border-radius:inherit; }
+    `;
+})(WebDefine || (WebDefine = {}));

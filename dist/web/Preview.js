@@ -1,0 +1,466 @@
+import { DeviceDefine } from "./DeviceDefine.js";
+import Frame from "./Frame.js";
+import Toolbar from "./Toolbar.js";
+import { WebDefine } from "./WebDefine.js";
+// 单页预览会话
+export default class Preview {
+    constructor() {
+        // 逆序撤回已挂载的控件、观察器和帧任务
+        this._undo = [];
+    }
+    /**
+     * 初始化原生预览工具栏
+     */
+    start() {
+        const toolbar = document.querySelector(".toolbar");
+        const game = document.getElementById("GameDiv");
+        const wrap = game?.parentElement;
+        const view = toolbar?.querySelector(":scope > .item > #view-select.view-select-container");
+        if (!toolbar
+            || !view
+            || !game
+            || !wrap
+            || document.getElementById("preview-phone-controls")) {
+            return;
+        }
+        try {
+            this.mount(toolbar, game, wrap, view);
+        }
+        catch (error) {
+            this.stop();
+            console.warn("[preview-phone] 初始化失败", error);
+        }
+    }
+    /**
+     * 停止当前会话
+     */
+    stop() {
+        for (const release of this._undo.splice(0).reverse()) {
+            release();
+        }
+    }
+    /**
+     * 监听设备选择和画布变化
+     * @param {HTMLElement} toolbar 工具栏
+     * @param {HTMLElement} game 游戏视口
+     * @param {HTMLElement} wrap 预览区域
+     * @param {HTMLElement} view 原生尺寸选择
+     */
+    mount(toolbar, game, wrap, view) {
+        const undo = this._undo;
+        const { mode, model, safe, safeLabel, controls, customSize, customWidth, customHeight, body, shell, rotate, cutout, glassDetail, gesture, safeRect, } = Toolbar.mount(toolbar, game, view, undo);
+        const devices = DeviceDefine.DEVICES;
+        let customDimensions = { width: customWidth.valueAsNumber, height: customHeight.valueAsNumber };
+        const controller = new AbortController();
+        const signal = controller.signal;
+        const options = { signal: signal };
+        let animation = 0;
+        let retries = 3;
+        let startupTimer = 0;
+        const deadline = performance.now() + 30000;
+        let cancelFrame;
+        /**
+         * 登记观察器的释放操作
+         * @param {T} observer 观察器
+         * @returns {T} 已登记的观察器
+         */
+        function observe(observer) {
+            undo.push(() => observer.disconnect());
+            return observer;
+        }
+        let applied = false;
+        let pending = false;
+        let fittedWidth = 0;
+        let fittedHeight = 0;
+        let safeGeometry = "";
+        const canvas = document.querySelector("#GameCanvas");
+        /**
+         * 同步画布与渲染窗口
+         * @param {PreviewEngine | undefined} engine 预览引擎
+         */
+        function synchronizeRenderWindow(engine) {
+            const root = engine?.director?.root;
+            const target = root?.mainWindow;
+            if (!engine?.game?.inited
+                || !root
+                || !target?.swapchain
+                || !canvas?.width
+                || !canvas.height) {
+                return;
+            }
+            // The native selector can update the backing canvas before the render window follows.
+            if (Math.abs(target.width - canvas.width) >= 1 || Math.abs(target.height - canvas.height) >= 1) {
+                root.resize(canvas.width, canvas.height);
+            }
+        }
+        /**
+         * 在同步调整画布前通知遮挡区域
+         * @param {number} width 显示宽度
+         * @param {number} height 显示高度
+         * @param {number} radius 圆角半径
+         */
+        function notifyViewport(width, height, radius) {
+            game.dispatchEvent(new CustomEvent("preview-viewport-geometry", {
+                detail: { width: width, height: height, radius: radius },
+            }));
+        }
+        /**
+         * 撤销手机视口并恢复原生设备选择
+         */
+        function restore() {
+            game.classList.remove("preview-phone-active");
+            const fullscreen = Boolean(document.fullscreenElement);
+            safeGeometry = "";
+            game.style.removeProperty("--preview-phone-radius");
+            game.style.removeProperty("--preview-phone-scale");
+            game.style.removeProperty("--preview-phone-center-x");
+            game.style.removeProperty("--preview-phone-center-y");
+            delete game.dataset.previewPhoneShape;
+            delete game.dataset.previewPhoneLandscape;
+            if (!fullscreen) {
+                // 原生选择器按实际布局重设画布，避免窄窗口挤压设备高度
+                const shrink = game.style.flexShrink;
+                game.style.flexShrink = "0";
+                try {
+                    const selected = view.getAttribute("value");
+                    [...view.querySelectorAll("li[data-device]")]
+                        .find((item) => item.dataset.device === selected)
+                        ?.click();
+                }
+                finally {
+                    game.style.flexShrink = shrink;
+                }
+            }
+            notifyViewport(game.clientWidth, game.clientHeight, parseFloat(getComputedStyle(game).borderTopRightRadius) || 0);
+            game.dispatchEvent(new Event("preview-phone-safe-area-change"));
+        }
+        /**
+         * 提交本次变更，失败时释放会话
+         */
+        function update() {
+            try {
+                apply();
+            }
+            catch (error) {
+                abort();
+                console.warn("[preview-phone] 应用视口失败", error);
+            }
+        }
+        const abort = () => this.stop();
+        /**
+         * 按当前机型和可用空间计算布局
+         */
+        function apply() {
+            if (signal.aborted) {
+                return;
+            }
+            pending = false;
+            const fullscreen = Boolean(document.fullscreenElement);
+            const active = mode.value === "phone" && !fullscreen;
+            const landscape = Boolean(rotate?.classList.contains("checked"));
+            const custom = active && model.value === "custom";
+            const engine = window.cc;
+            clearTimeout(startupTimer);
+            if (active
+                && !engine?.game?.inited
+                && performance.now() < deadline) {
+                startupTimer = window.setTimeout(queueUpdate, 100);
+            }
+            const previousWidth = game.clientWidth;
+            const previousHeight = game.clientHeight;
+            // 同模式切换时避免重写工具栏属性，让下方尺寸读取复用当前布局
+            if (!applied || !active) {
+                toolbar.classList.toggle("preview-phone-model-active", active);
+                model.hidden = !active;
+                model.disabled = !active;
+                safeLabel.hidden = !active;
+                game.classList.toggle("preview-phone-active", active);
+            }
+            if (customSize.hidden !== !custom) {
+                customSize.hidden = !custom;
+            }
+            const disableSafe = !active || custom || !devices[model.value]?.portrait;
+            if (safe.disabled !== disableSafe) {
+                safe.disabled = disableSafe;
+            }
+            if (!active) {
+                shell.hidden = true;
+                body.hidden = true;
+                if (applied) {
+                    restore();
+                }
+                applied = false;
+                synchronizeRenderWindow(engine);
+                return;
+            }
+            applied = true;
+            const device = custom
+                ? { name: "自定义尺寸", group: "通用", shape: "generic", radius: 16, ...customDimensions }
+                : devices[model.value];
+            const width = landscape ? device.height : device.width;
+            const height = landscape ? device.width : device.height;
+            const frame = Frame.resolve(model.value, device);
+            const frameWidth = landscape ? frame.bh : frame.bw;
+            const frameHeight = landscape ? frame.bw : frame.bh;
+            const scale = Math.min(1, Math.max(0.05, (wrap.clientWidth - 24) / frameWidth), Math.max(0.05, (wrap.clientHeight - 24) / frameHeight));
+            const frameModel = custom ? `custom:${device.width}x${device.height}` : model.value;
+            game.dataset.previewPhoneShape = device.shape;
+            game.toggleAttribute("data-preview-phone-landscape", landscape);
+            shell.toggleAttribute("data-preview-phone-ios", device.group === "Apple iPhone" || device.name.startsWith("iPad"));
+            if (body.dataset.model !== frameModel) {
+                body.innerHTML = Frame.html(frame);
+                body.dataset.model = frameModel;
+            }
+            const screenX = landscape ? frame.sy : frame.sx;
+            const screenY = landscape ? frame.bw - frame.sx - device.width : frame.sy;
+            Object.assign(body.style, {
+                width: frame.bw + "px",
+                height: frame.bh + "px",
+                left: -screenX * scale + "px",
+                top: -screenY * scale + "px",
+                transform: `scale(${scale})` + (landscape ? ` translateY(${frame.bw}px) rotate(-90deg)` : ""),
+            });
+            body.style.setProperty("--fsh", (landscape ? "-20px 0" : "0 20px") + " 60px rgba(0,0,0,.55)");
+            game.style.setProperty("--preview-phone-scale", String(scale));
+            game.style.setProperty("--preview-phone-radius", frame.sr + "px");
+            shell.style.width = width + "px";
+            shell.style.height = height + "px";
+            const displayWidth = Math.max(1, Math.round(width * scale));
+            const displayHeight = Math.max(1, Math.round(height * scale));
+            fittedWidth = displayWidth;
+            fittedHeight = displayHeight;
+            const centerX = (screenX - frameWidth / 2) * scale + displayWidth / 2;
+            const centerY = (screenY - frameHeight / 2) * scale + displayHeight / 2;
+            game.style.setProperty("--preview-phone-center-x", centerX + "px");
+            game.style.setProperty("--preview-phone-center-y", centerY + "px");
+            // windowSize 同步派发 resize，监听者需要读到新机型的安全区
+            const insets = device[landscape ? "landscape" : "portrait"];
+            safeRect.hidden = !safe.checked || !insets;
+            safeRect.style.inset = insets?.map((value) => value + "px").join(" ") || "";
+            let opening = device.cutout;
+            if (frame?.iosOpening) {
+                const [width, height, top] = frame.iosOpening;
+                opening = [width, height, top, 0];
+            }
+            else if (frame?.hole) {
+                const [x, y, diameter] = frame.hole;
+                opening = [diameter, diameter, y - diameter / 2, x - device.width / 2];
+            }
+            else if (frame?.u) {
+                opening = [...frame.u, 0, 0];
+            }
+            cutout.hidden = !opening;
+            cutout.style.clipPath = "";
+            cutout.style.borderRadius = "";
+            cutout.style.background = "";
+            if (opening) {
+                const properties = ["--cutout-width", "--cutout-height", "--cutout-top", "--cutout-offset"];
+                opening.forEach((value, index) => cutout.style.setProperty(properties[index], value + "px"));
+                if (device.shape === "drop" || device.shape === "notch") {
+                    const radius = frame?.iosOpening?.[3] ?? 22;
+                    const flare = frame?.iosOpening?.[4] ?? 5;
+                    cutout.style.clipPath = Frame.cutPath(device.shape === "drop" ? "u" : "notch", opening[0], opening[1], radius, flare);
+                    cutout.style.borderRadius = "0";
+                    if (device.shape === "drop") {
+                        cutout.style.background = `radial-gradient(circle at ${opening[0] / 2}px 9px,#1c2235 2.4px,#0b0d14 2.6px 6px,#000 6.3px)`;
+                    }
+                }
+                else if (frame?.iosOpening) {
+                    cutout.style.borderRadius = frame.iosOpening[3] + "px";
+                }
+            }
+            glassDetail.hidden = !(frame?.crease || frame?.curve);
+            const glassDirection = landscape ? "0deg" : "90deg";
+            if (frame?.crease) {
+                const centre = frame.crease;
+                glassDetail.style.background = `linear-gradient(${glassDirection}, transparent ${centre - 8}px,
+                #ffffff0d ${centre - 1.6}px, #00000017 ${centre + 0.8}px, transparent ${centre + 8}px)`;
+            }
+            else if (frame?.curve) {
+                glassDetail.style.background = `linear-gradient(${glassDirection},#ffffff29,transparent 3%,transparent 97%,#ffffff29)`;
+            }
+            gesture.hidden = device.shape === "classic" || device.shape === "generic";
+            const radius = Math.min(frame.sr * scale, displayWidth / 2, displayHeight / 2);
+            const geometry = [width, height, radius, ...(insets || [])].join(":");
+            if (engine?.game?.inited && engine.screen) {
+                const safeChanged = safeGeometry !== geometry;
+                safeGeometry = geometry;
+                const resized = previousWidth !== displayWidth || previousHeight !== displayHeight;
+                if (resized || safeChanged) {
+                    // 浮层先按目标尺寸定位，避免同步 resize 读取上一台设备的遮挡区域
+                    notifyViewport(displayWidth, displayHeight, radius);
+                }
+                if (resized) {
+                    const ratio = engine.screen.devicePixelRatio;
+                    engine.screen.windowSize = new engine.Size(displayWidth * ratio, displayHeight * ratio);
+                }
+                else if (safeChanged) {
+                    // 同尺寸机型可能只有安全区发生变化，不重设画布
+                    game.dispatchEvent(new Event("preview-phone-safe-area-change"));
+                }
+            }
+            synchronizeRenderWindow(engine);
+            // The native wrapper initially fills the preview before Creator sets the canvas size.
+            // Reveal both decorations only when the fitted screen has its centered layout.
+            const screenRect = game.getBoundingClientRect();
+            const wrapRect = wrap.getBoundingClientRect();
+            const centered = Math.abs(screenRect.left + screenRect.width / 2 - centerX - wrapRect.left - wrapRect.width / 2) <=
+                1 &&
+                Math.abs(screenRect.top + screenRect.height / 2 - centerY - wrapRect.top - wrapRect.height / 2) <= 1;
+            const frameReady = centered && game.clientWidth === displayWidth && game.clientHeight === displayHeight;
+            shell.hidden = !frameReady;
+            body.hidden = !frameReady;
+            if (!frameReady
+                && engine?.game?.inited
+                && retries > 0) {
+                retries--;
+                animation = requestAnimationFrame(queueUpdate);
+            }
+        }
+        /**
+         * 单帧合并多次选择，暂停时切回浏览器帧
+         */
+        function queueUpdate() {
+            if (pending || signal.aborted) {
+                return;
+            }
+            pending = true;
+            const engine = window.cc;
+            const begin = engine?.Director?.EVENT_BEGIN_FRAME;
+            if (engine?.game?.inited
+                && begin
+                && engine.director?.once
+                && !engine.game.isPaused?.()) {
+                const pause = engine.Game?.EVENT_PAUSE;
+                /**
+                 * 在游戏帧开始时更新尺寸
+                 */
+                function onFrame() {
+                    cancelFrame?.();
+                    update();
+                }
+                /**
+                 * 取消游戏帧并等待浏览器绘制
+                 */
+                function onPause() {
+                    cancelFrame?.();
+                    animation = requestAnimationFrame(update);
+                }
+                cancelFrame = () => {
+                    engine.director.off(begin, onFrame);
+                    if (pause) {
+                        engine.game.off(pause, onPause);
+                    }
+                    cancelFrame = undefined;
+                };
+                if (pause) {
+                    engine.game.once(pause, onPause);
+                }
+                engine.director.once(begin, onFrame);
+            }
+            else {
+                animation = requestAnimationFrame(update);
+            }
+        }
+        /**
+         * 校验并保存本机选择
+         */
+        function saveSelection() {
+            if (customWidth.value
+                && customHeight.value
+                && customWidth.validity.valid
+                && customHeight.validity.valid) {
+                customDimensions = { width: customWidth.valueAsNumber, height: customHeight.valueAsNumber };
+            }
+            try {
+                localStorage.setItem(WebDefine.STORAGE_KEY, JSON.stringify({
+                    mode: mode.value,
+                    model: model.value,
+                    safe: safe.checked,
+                    ...customDimensions,
+                }));
+            }
+            catch {
+                // Preview still works without persistent storage.
+            }
+            retries = 3;
+            queueUpdate();
+        }
+        controls.addEventListener("change", saveSelection, options);
+        customSize.addEventListener("input", saveSelection, options);
+        model.addEventListener("change", saveSelection, options);
+        window.addEventListener("resize", queueUpdate, options);
+        window.addEventListener("orientationchange", queueUpdate, options);
+        document.addEventListener("fullscreenchange", queueUpdate, options);
+        /**
+         * 隐藏尺寸过期的外框并重新适配
+         */
+        function invalidateFrame() {
+            if (applied
+                && game.clientWidth === fittedWidth
+                && game.clientHeight === fittedHeight
+                && game.hasAttribute("data-preview-phone-landscape") === Boolean(rotate?.classList.contains("checked"))
+                && !shell.hidden) {
+                return;
+            }
+            if (applied) {
+                shell.hidden = true;
+                body.hidden = true;
+            }
+            retries = 3;
+            queueUpdate();
+        }
+        observe(new ResizeObserver(queueUpdate)).observe(wrap);
+        observe(new ResizeObserver(invalidateFrame)).observe(game);
+        if (canvas) {
+            observe(new MutationObserver(() => {
+                synchronizeRenderWindow(window.cc);
+                if (!applied || shell.hidden) {
+                    queueUpdate();
+                }
+            })).observe(canvas, {
+                attributes: true,
+                attributeFilter: ["width", "height"],
+            });
+        }
+        if (rotate) {
+            observe(new MutationObserver(invalidateFrame)).observe(rotate, {
+                attributes: true,
+                attributeFilter: ["class"],
+            });
+        }
+        let nativeWidth = game.style.width;
+        let nativeHeight = game.style.height;
+        observe(new MutationObserver(() => {
+            if (game.style.width !== nativeWidth || game.style.height !== nativeHeight) {
+                nativeWidth = game.style.width;
+                nativeHeight = game.style.height;
+                invalidateFrame();
+            }
+        })).observe(game, {
+            attributes: true,
+            attributeFilter: ["style"],
+        });
+        observe(new MutationObserver(queueUpdate)).observe(view, {
+            attributes: true,
+            attributeFilter: ["value"],
+        });
+        undo.push(() => {
+            controller.abort();
+            clearTimeout(startupTimer);
+            cancelAnimationFrame(animation);
+            cancelFrame?.();
+            if (applied) {
+                toolbar.classList.remove("preview-phone-model-active");
+                mode.value = "";
+                restore();
+            }
+        });
+        update();
+    }
+}
+const preview = new Preview();
+export { preview };
+window.addEventListener("pagehide", () => preview.stop());
+window.addEventListener("pageshow", () => preview.start());
+preview.start();
