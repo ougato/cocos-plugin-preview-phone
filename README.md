@@ -51,11 +51,11 @@
     git submodule update --remote -- extensions/preview-phone
     ```
 
-- 切换到指定版本，例如 `v1.0.8`
+- 切换到指定版本，例如 `v1.0.9`
 
     ```sh
     git -C extensions/preview-phone fetch --tags
-    git -C extensions/preview-phone switch --detach v1.0.8
+    git -C extensions/preview-phone switch --detach v1.0.9
     ```
 
 - 提交子模块指针后，团队成员拉取项目并执行以下命令同步插件

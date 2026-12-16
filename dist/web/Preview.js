@@ -2,7 +2,9 @@ import { DeviceDefine } from "./DeviceDefine.js";
 import Frame from "./Frame.js";
 import Toolbar from "./Toolbar.js";
 import { WebDefine } from "./WebDefine.js";
-// 单页预览会话
+/**
+ * 单页预览会话
+ */
 export default class Preview {
     constructor() {
         // 逆序撤回已挂载的控件、观察器和帧任务
@@ -55,10 +57,10 @@ export default class Preview {
         const signal = controller.signal;
         const options = { signal: signal };
         let animation = 0;
-        let retries = 3;
+        let retries = WebDefine.LAYOUT_RETRIES;
         let selectionDirty = false;
         let startupTimer = 0;
-        const deadline = performance.now() + 30000;
+        const deadline = performance.now() + WebDefine.STARTUP_TIMEOUT_MS;
         let cancelFrame;
         /**
          * 登记观察器的释放操作
@@ -90,7 +92,7 @@ export default class Preview {
                 || !canvas.height) {
                 return;
             }
-            // The native selector can update the backing canvas before the render window follows.
+            // 原生选择器可能先改画布，再同步渲染窗口
             if (Math.abs(target.width - canvas.width) >= 1 || Math.abs(target.height - canvas.height) >= 1) {
                 root.resize(canvas.width, canvas.height);
             }
@@ -102,8 +104,12 @@ export default class Preview {
          * @param {number} radius 圆角半径
          */
         function notifyViewport(width, height, radius) {
-            game.dispatchEvent(new CustomEvent("preview-viewport-geometry", {
-                detail: { width: width, height: height, radius: radius },
+            game.dispatchEvent(new CustomEvent(WebDefine.VIEWPORT_EVENT, {
+                detail: {
+                    width: width,
+                    height: height,
+                    radius: radius,
+                },
             }));
         }
         /**
@@ -144,7 +150,7 @@ export default class Preview {
                 }
             }
             notifyViewport(game.clientWidth, game.clientHeight, parseFloat(getComputedStyle(game).borderTopRightRadius) || 0);
-            game.dispatchEvent(new Event("preview-phone-safe-area-change"));
+            game.dispatchEvent(new Event(WebDefine.SAFE_AREA_EVENT));
         }
         /**
          * 提交本次变更，失败时释放会话
@@ -159,7 +165,7 @@ export default class Preview {
                 console.warn("[preview-phone] 应用视口失败", error);
             }
         }
-        const abort = () => this.stop();
+        const abort = this.stop.bind(this);
         /**
          * 按当前机型和可用空间计算布局
          */
@@ -169,14 +175,16 @@ export default class Preview {
             }
             pending = false;
             const fullscreen = Boolean(document.fullscreenElement);
-            const active = mode.value === "phone" && !fullscreen;
+            const active = mode.value === WebDefine.Mode.PHONE && !fullscreen;
             const landscape = Boolean(rotate?.classList.contains("checked"));
-            const custom = active && model.value === "custom";
+            const custom = active && model.value === WebDefine.CUSTOM_MODEL;
             const engine = window.cc;
             clearTimeout(startupTimer);
-            const waiting = active && !(engine?.game?.inited && engine.screen) && performance.now() < deadline;
+            const waiting = active
+                && !(engine?.game?.inited && engine.screen)
+                && performance.now() < deadline;
             if (waiting) {
-                startupTimer = window.setTimeout(queueUpdate, 100);
+                startupTimer = window.setTimeout(queueUpdate, WebDefine.STARTUP_INTERVAL_MS);
             }
             const handover = starting && !waiting;
             if (handover) {
@@ -195,7 +203,9 @@ export default class Preview {
             if (customSize.hidden !== !custom) {
                 customSize.hidden = !custom;
             }
-            const disableSafe = !active || custom || !devices[model.value]?.portrait;
+            const disableSafe = !active
+                || custom
+                || !devices[model.value]?.portrait;
             if (safe.disabled !== disableSafe) {
                 safe.disabled = disableSafe;
             }
@@ -211,18 +221,24 @@ export default class Preview {
             }
             applied = true;
             const device = custom
-                ? { name: "自定义尺寸", group: "通用", shape: "generic", radius: 16, ...customDimensions }
+                ? {
+                    name: "自定义尺寸",
+                    group: DeviceDefine.Group.GENERIC,
+                    shape: DeviceDefine.Shape.GENERIC,
+                    radius: 16,
+                    ...customDimensions,
+                }
                 : devices[model.value];
             const width = landscape ? device.height : device.width;
             const height = landscape ? device.width : device.height;
             const frame = Frame.resolve(model.value, device);
             const frameWidth = landscape ? frame.bh : frame.bw;
             const frameHeight = landscape ? frame.bw : frame.bh;
-            const scale = Math.min(1, Math.max(0.05, (wrap.clientWidth - 24) / frameWidth), Math.max(0.05, (wrap.clientHeight - 24) / frameHeight));
-            const frameModel = custom ? `custom:${device.width}x${device.height}` : model.value;
+            const scale = Math.min(1, Math.max(WebDefine.MIN_SCALE, (wrap.clientWidth - WebDefine.FRAME_MARGIN) / frameWidth), Math.max(WebDefine.MIN_SCALE, (wrap.clientHeight - WebDefine.FRAME_MARGIN) / frameHeight));
+            const frameModel = custom ? `${WebDefine.CUSTOM_MODEL}:${device.width}x${device.height}` : model.value;
             game.dataset.previewPhoneShape = device.shape;
             game.toggleAttribute("data-preview-phone-landscape", landscape);
-            shell.toggleAttribute("data-preview-phone-ios", device.group === "Apple iPhone" || device.name.startsWith("iPad"));
+            shell.toggleAttribute("data-preview-phone-ios", device.group === DeviceDefine.Group.IPHONE || device.name.startsWith("iPad"));
             if (body.dataset.model !== frameModel) {
                 body.innerHTML = Frame.html(frame);
                 body.dataset.model = frameModel;
@@ -279,12 +295,12 @@ export default class Preview {
             if (opening) {
                 const properties = ["--cutout-width", "--cutout-height", "--cutout-top", "--cutout-offset"];
                 opening.forEach((value, index) => cutout.style.setProperty(properties[index], value + "px"));
-                if (device.shape === "drop" || device.shape === "notch") {
+                if (device.shape === DeviceDefine.Shape.DROP || device.shape === DeviceDefine.Shape.NOTCH) {
                     const radius = frame?.iosOpening?.[3] ?? 22;
                     const flare = frame?.iosOpening?.[4] ?? 5;
-                    cutout.style.clipPath = Frame.cutPath(device.shape === "drop" ? "u" : "notch", opening[0], opening[1], radius, flare);
+                    cutout.style.clipPath = Frame.cutPath(device.shape, opening[0], opening[1], radius, flare);
                     cutout.style.borderRadius = "0";
-                    if (device.shape === "drop") {
+                    if (device.shape === DeviceDefine.Shape.DROP) {
                         cutout.style.background = `radial-gradient(circle at ${opening[0] / 2}px 9px,#1c2235 2.4px,#0b0d14 2.6px 6px,#000 6.3px)`;
                     }
                 }
@@ -302,13 +318,15 @@ export default class Preview {
             else if (frame?.curve) {
                 glassDetail.style.background = `linear-gradient(${glassDirection},#ffffff29,transparent 3%,transparent 97%,#ffffff29)`;
             }
-            gesture.hidden = device.shape === "classic" || device.shape === "generic";
+            gesture.hidden = device.shape === DeviceDefine.Shape.CLASSIC || device.shape === DeviceDefine.Shape.GENERIC;
             const radius = Math.min(frame.sr * scale, displayWidth / 2, displayHeight / 2);
             const geometry = [width, height, radius, ...(insets || [])].join(":");
             if (engine?.game?.inited && engine.screen) {
                 const safeChanged = safeGeometry !== geometry;
                 safeGeometry = geometry;
-                const resized = handover || previousWidth !== displayWidth || previousHeight !== displayHeight;
+                const resized = handover
+                    || previousWidth !== displayWidth
+                    || previousHeight !== displayHeight;
                 if (resized || safeChanged) {
                     // 浮层先按目标尺寸定位，避免同步 resize 读取上一台设备的遮挡区域
                     notifyViewport(displayWidth, displayHeight, radius);
@@ -319,18 +337,19 @@ export default class Preview {
                 }
                 else if (safeChanged) {
                     // 同尺寸机型可能只有安全区发生变化，不重设画布
-                    game.dispatchEvent(new Event("preview-phone-safe-area-change"));
+                    game.dispatchEvent(new Event(WebDefine.SAFE_AREA_EVENT));
                 }
             }
             synchronizeRenderWindow(engine);
-            // The native wrapper initially fills the preview before Creator sets the canvas size.
-            // Reveal both decorations only when the fitted screen has its centered layout.
+            // 视口居中且尺寸正确时同时显示机身和装饰
             const screenRect = game.getBoundingClientRect();
             const wrapRect = wrap.getBoundingClientRect();
-            const centered = Math.abs(screenRect.left + screenRect.width / 2 - centerX - wrapRect.left - wrapRect.width / 2) <=
-                1 &&
-                Math.abs(screenRect.top + screenRect.height / 2 - centerY - wrapRect.top - wrapRect.height / 2) <= 1;
-            const frameReady = centered && game.clientWidth === displayWidth && game.clientHeight === displayHeight;
+            const offsetX = screenRect.left + screenRect.width / 2 - centerX - wrapRect.left - wrapRect.width / 2;
+            const offsetY = screenRect.top + screenRect.height / 2 - centerY - wrapRect.top - wrapRect.height / 2;
+            const centered = Math.abs(offsetX) <= 1 && Math.abs(offsetY) <= 1;
+            const frameReady = centered
+                && game.clientWidth === displayWidth
+                && game.clientHeight === displayHeight;
             shell.hidden = !frameReady;
             body.hidden = !frameReady;
             if (!frameReady
@@ -408,7 +427,7 @@ export default class Preview {
                 }));
             }
             catch {
-                // Preview still works without persistent storage.
+                // 禁用存储时仍保留当前页选择
             }
         }
         /**
@@ -416,7 +435,7 @@ export default class Preview {
          */
         function changeSelection() {
             selectionDirty = true;
-            retries = 3;
+            retries = WebDefine.LAYOUT_RETRIES;
             queueUpdate();
         }
         controls.addEventListener("change", changeSelection, options);
@@ -440,18 +459,24 @@ export default class Preview {
                 shell.hidden = true;
                 body.hidden = true;
             }
-            retries = 3;
+            retries = WebDefine.LAYOUT_RETRIES;
             queueUpdate();
         }
         observe(new ResizeObserver(queueUpdate)).observe(wrap);
         observe(new ResizeObserver(invalidateFrame)).observe(game);
+        /**
+         * 画布尺寸变化后校准渲染窗口
+         */
+        function onCanvasResize() {
+            synchronizeRenderWindow(window.cc);
+            if (!applied
+                || starting
+                || shell.hidden) {
+                queueUpdate();
+            }
+        }
         if (canvas) {
-            observe(new MutationObserver(() => {
-                synchronizeRenderWindow(window.cc);
-                if (!applied || starting || shell.hidden) {
-                    queueUpdate();
-                }
-            })).observe(canvas, {
+            observe(new MutationObserver(onCanvasResize)).observe(canvas, {
                 attributes: true,
                 attributeFilter: ["width", "height"],
             });
@@ -464,13 +489,17 @@ export default class Preview {
         }
         let nativeWidth = game.style.width;
         let nativeHeight = game.style.height;
-        observe(new MutationObserver(() => {
+        /**
+         * 只在原生宽高变化时重新适配，忽略插件自身的样式更新
+         */
+        function onNativeResize() {
             if (game.style.width !== nativeWidth || game.style.height !== nativeHeight) {
                 nativeWidth = game.style.width;
                 nativeHeight = game.style.height;
                 invalidateFrame();
             }
-        })).observe(game, {
+        }
+        observe(new MutationObserver(onNativeResize)).observe(game, {
             attributes: true,
             attributeFilter: ["style"],
         });
@@ -478,7 +507,10 @@ export default class Preview {
             attributes: true,
             attributeFilter: ["value"],
         });
-        undo.push(() => {
+        /**
+         * 保存待写入的设置并撤销当前预览会话
+         */
+        function releaseSession() {
             saveSelection();
             controller.abort();
             clearTimeout(startupTimer);
@@ -486,12 +518,14 @@ export default class Preview {
             cancelFrame?.();
             if (applied) {
                 toolbar.classList.remove("preview-phone-model-active");
-                mode.value = "";
+                mode.value = WebDefine.Mode.NORMAL;
                 restore();
             }
-        });
+        }
+        undo.push(releaseSession);
         update();
     }
 }
+// 页面共享的预览会话
 const preview = new Preview();
 export { preview };

@@ -4,6 +4,35 @@ exports.PhoneDefine = void 0;
 // 可安全迁移的已发布文件摘要
 var PhoneDefine;
 (function (PhoneDefine) {
+    // 页面就绪后等待模块的上限，单位为毫秒
+    PhoneDefine.MODULE_TIMEOUT_MS = 1500;
+    // 页面启动保护上限，单位为毫秒
+    PhoneDefine.PAGE_TIMEOUT_MS = 8000;
+    // 扩展注册名与预览资源目录
+    PhoneDefine.NAME = "preview-phone";
+    // 由 Creator 默认模板生成的文件标记
+    PhoneDefine.GENERATED = "<%# Creator preview extensions %>";
+    // 项目统一分发器标记
+    PhoneDefine.DISPATCHER = "<%# creator-preview-entries-v1 %>";
+    // 扩展存在时才渲染当前进程的入口
+    PhoneDefine.HOOK = `<% try { include("../extensions/${PhoneDefine.NAME}/package.json"); %><%- include("./${PhoneDefine.NAME}/entry.ejs") %><% } catch {} %>`;
+    // 仅允许移动或删除本扩展拥有的片段
+    PhoneDefine.OWNED = `\n        <%# ${PhoneDefine.NAME}:begin %>${PhoneDefine.HOOK}<%# ${PhoneDefine.NAME}:end %>`;
+    // 1.0.8 已发布的入口与浏览器模块，升级时仅接管内容匹配的文件
+    PhoneDefine.RELEASE_HASHES = {
+        // entry.ejs 归属摘要
+        "entry.ejs": "585b96a8d2095e5b37df0b5ce3db735df098b5f5c85791dca79edd0bb847dc64",
+        // DeviceDefine.js 归属摘要
+        "DeviceDefine.js": "b464044bec4be38f6302cfc643060b452b0d8d89fd3dd37dcc6a1b7243b2bdc0",
+        // Frame.js 归属摘要
+        "Frame.js": "d35e8a9dd50daa833224f9f044351a75cfb97b1166b2fb6f7ecadf89f325207e",
+        // Preview.js 归属摘要
+        "Preview.js": "ac560af3416528a97d8803c5592a0a26e95cfa43613cf5470b1e115b413a6dfe",
+        // Toolbar.js 归属摘要
+        "Toolbar.js": "0ea1406ba6dae7a2d7e7076e40129f8a35144637bce1fd51184b8dbed250734a",
+        // WebDefine.js 归属摘要
+        "WebDefine.js": "08ffc595c050de3ff87c8afaa5d0e6d1143f189ffdf4cff23070caabb654a2e6",
+    };
     // 1.0.5 和 1.0.6 的异步入口及自动启动模块
     PhoneDefine.PREVIOUS_HASHES = {
         // 归一化进程号后的入口

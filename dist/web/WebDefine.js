@@ -1,8 +1,44 @@
 // 浏览器预览资源
 export var WebDefine;
 (function (WebDefine) {
+    // 引擎启动等待上限，单位为毫秒
+    WebDefine.STARTUP_TIMEOUT_MS = 30000;
+    // 引擎未就绪时的检查间隔，单位为毫秒
+    WebDefine.STARTUP_INTERVAL_MS = 100;
+    // 机身未居中时允许的追加布局次数
+    WebDefine.LAYOUT_RETRIES = 3;
+    // 视口两端合计预留的像素
+    WebDefine.FRAME_MARGIN = 24;
+    // 狭窄窗口下的最小缩放比例
+    WebDefine.MIN_SCALE = 0.05;
+    // 自定义尺寸下限，单位为逻辑像素
+    WebDefine.MIN_SIZE = 160;
+    // 自定义尺寸上限，单位为逻辑像素
+    WebDefine.MAX_SIZE = 4096;
+    // 自定义初始宽度，单位为逻辑像素
+    WebDefine.DEFAULT_WIDTH = 390;
+    // 自定义初始高度，单位为逻辑像素
+    WebDefine.DEFAULT_HEIGHT = 844;
+    // 原生全屏选项缺少宽高时的默认显示
+    WebDefine.FULLSCREEN_SIZE = " (960X640)";
+    // 自定义机型标识
+    WebDefine.CUSTOM_MODEL = "custom";
+    // 缺少已保存机型时的默认选择
+    WebDefine.DEFAULT_MODEL = "notch";
+    // 视口变化的 DOM 事件
+    WebDefine.VIEWPORT_EVENT = "preview-viewport-geometry";
+    // 安全区变化的 DOM 事件
+    WebDefine.SAFE_AREA_EVENT = "preview-phone-safe-area-change";
     // 本机选择记录
     WebDefine.STORAGE_KEY = "preview-phone:settings";
+    // 持久化预览模式
+    let Mode;
+    (function (Mode) {
+        // 原生预览
+        Mode["NORMAL"] = "";
+        // 手机预览
+        Mode["PHONE"] = "phone";
+    })(Mode = WebDefine.Mode || (WebDefine.Mode = {}));
     // 限定在预览工具栏和机身上的样式
     WebDefine.STYLE = `
         .toolbar.preview-phone-toolbar:not(.hide) {
