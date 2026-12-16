@@ -183,8 +183,6 @@ export default class Toolbar {
         model.id = "preview-phone-model";
         model.setAttribute("aria-label", "手机型号");
         model.hidden = true;
-        view.after(model);
-        undo.push(() => model.remove());
         const safe = element(controls, "input");
         const customSize = element(controls, ".custom-size");
         const [customWidth, customHeight] = customSize.querySelectorAll("input");
@@ -230,6 +228,8 @@ export default class Toolbar {
         if (!customHeight.value || !customHeight.validity.valid) {
             customHeight.value = "844";
         }
+        view.after(model);
+        undo.push(() => model.remove());
         const shell = document.createElement("div");
         shell.id = "preview-phone-shell";
         shell.hidden = true;

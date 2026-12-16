@@ -103,10 +103,12 @@ function install(script) {
     const legacy = /^        <!-- preview-phone:start -->\r?\n        <script defer src="\.\/preview-phone\/preview\.js"><\/script>\r?\n        <!-- preview-phone:end -->\r?\n/m;
     const original = current.replace(legacy, "");
     const managed = original.includes("<%# creator-preview-entries-v1 %>");
+    const early = /<\/head\s*>|<body(?:\s[^>]*)?>|<%-\s*include\(cocosToolBar[^%]*%>/i;
     const anchor = /<%-\s*include\(cocosTemplate[^%]*%>/;
     const html = /<\/body\s*>/gi;
     if (!managed
         && !original.includes(hook)
+        && !early.test(original)
         && !anchor.test(original)
         && original.match(html)?.length !== 1) {
         throw new Error("模板缺少 Creator 启动入口或唯一的 body 结束标签，未修改模板");
@@ -114,8 +116,9 @@ function install(script) {
     if (original.split(hook).length > 2 || original.split("<%# creator-preview-entries-v1 %>").length > 2) {
         throw new Error("预览模板包含重复入口");
     }
-    const hasOwned = original.includes(owned) || original.includes(owned.replace("\n", "\r\n"));
-    const addition = !managed && (hasOwned || !original.includes(hook)) ? owned : "";
+    const line = original.includes(owned.replace("\n", "\r\n")) ? owned.replace("\n", "\r\n") : owned;
+    const hasOwned = original.includes(line);
+    const addition = !managed && (hasOwned || !original.includes(hook)) ? line : "";
     const marker = path.join(directory, ".gitignore");
     const signature = "# " + name + " generated\n*\n";
     const source = path.join(__dirname, "..", "web");
@@ -158,8 +161,23 @@ function install(script) {
                     || files.get(file) === body)) {
                 continue;
             }
+            const expectedBody = files.get(file);
+            // Git 检出可能转换换行，保留等价文件的原始字节供卸载核对
+            if (managedFiles
+                && expectedBody !== undefined
+                && checksum(file, expectedBody) === checksum(file, body)) {
+                files.set(file, body);
+                continue;
+            }
             const previous = file === "entry.ejs.tmp" ? "entry.ejs" : file;
             const hash = checksum(previous, body);
+            if (managedFiles
+                && !isLegacy
+                && (PhoneDefine_js_1.PhoneDefine.PREVIOUS_HASHES[previous] === hash
+                    || PhoneDefine_js_1.PhoneDefine.TOOLBAR_HASHES[previous] === hash)) {
+                obsolete.push(location);
+                continue;
+            }
             if (managedFiles
                 && ((isLegacy
                     && PhoneDefine_js_1.PhoneDefine.GENERATED_HASHES[previous] === hash)
@@ -191,11 +209,17 @@ function install(script) {
                 });
             }
         }
-        const next = managed || original.includes(hook)
-            ? original
-            : anchor.test(original)
+        // 自动模板将唯一入口移至工具栏解析前，固定入口和项目统一分发器保持原样
+        let next = original;
+        if (addition && early.test(original)) {
+            const base = hasOwned ? original.replace(line, "") : original;
+            next = base.replace(early, (match) => addition + match);
+        }
+        else if (addition && !hasOwned) {
+            next = anchor.test(original)
                 ? original.replace(anchor, (match) => match + addition)
                 : original.replace(html, (match) => addition + match);
+        }
         if (next !== current) {
             fs.writeFileSync(template, next, {
                 flag: templateStat ? "w" : "wx",
@@ -238,7 +262,7 @@ function withdraw(rollback) {
     }
     if (addition && ordinary(template)) {
         const text = fs.readFileSync(template, "utf8");
-        const next = text.replace(addition.replace("\n", "\r\n"), "").replace(addition, "");
+        const next = text.replace(owned.replace("\n", "\r\n"), "").replace(owned, "");
         if (text !== next) {
             if (next.startsWith(generated) && next === stock()) {
                 fs.unlinkSync(template);

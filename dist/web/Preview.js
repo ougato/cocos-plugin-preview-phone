@@ -56,6 +56,7 @@ export default class Preview {
         const options = { signal: signal };
         let animation = 0;
         let retries = 3;
+        let selectionDirty = false;
         let startupTimer = 0;
         const deadline = performance.now() + 30000;
         let cancelFrame;
@@ -68,6 +69,7 @@ export default class Preview {
             undo.push(() => observer.disconnect());
             return observer;
         }
+        let starting = false;
         let applied = false;
         let pending = false;
         let fittedWidth = 0;
@@ -105,9 +107,19 @@ export default class Preview {
             }));
         }
         /**
+         * 交还原生视口的尺寸控制权
+         */
+        function releaseStartupSize() {
+            starting = false;
+            game.classList.remove("preview-phone-starting");
+            game.style.removeProperty("--preview-phone-width");
+            game.style.removeProperty("--preview-phone-height");
+        }
+        /**
          * 撤销手机视口并恢复原生设备选择
          */
         function restore() {
+            releaseStartupSize();
             game.classList.remove("preview-phone-active");
             const fullscreen = Boolean(document.fullscreenElement);
             safeGeometry = "";
@@ -139,6 +151,7 @@ export default class Preview {
          */
         function update() {
             try {
+                saveSelection();
                 apply();
             }
             catch (error) {
@@ -161,10 +174,13 @@ export default class Preview {
             const custom = active && model.value === "custom";
             const engine = window.cc;
             clearTimeout(startupTimer);
-            if (active
-                && !engine?.game?.inited
-                && performance.now() < deadline) {
+            const waiting = active && !(engine?.game?.inited && engine.screen) && performance.now() < deadline;
+            if (waiting) {
                 startupTimer = window.setTimeout(queueUpdate, 100);
+            }
+            const handover = starting && !waiting;
+            if (handover) {
+                releaseStartupSize();
             }
             const previousWidth = game.clientWidth;
             const previousHeight = game.clientHeight;
@@ -227,6 +243,13 @@ export default class Preview {
             shell.style.height = height + "px";
             const displayWidth = Math.max(1, Math.round(width * scale));
             const displayHeight = Math.max(1, Math.round(height * scale));
+            // 原生预览会在引擎启动中途写入默认尺寸，先让机身和视口使用同一组布局
+            if (waiting) {
+                starting = true;
+                game.style.setProperty("--preview-phone-width", displayWidth + "px");
+                game.style.setProperty("--preview-phone-height", displayHeight + "px");
+                game.classList.add("preview-phone-starting");
+            }
             fittedWidth = displayWidth;
             fittedHeight = displayHeight;
             const centerX = (screenX - frameWidth / 2) * scale + displayWidth / 2;
@@ -285,7 +308,7 @@ export default class Preview {
             if (engine?.game?.inited && engine.screen) {
                 const safeChanged = safeGeometry !== geometry;
                 safeGeometry = geometry;
-                const resized = previousWidth !== displayWidth || previousHeight !== displayHeight;
+                const resized = handover || previousWidth !== displayWidth || previousHeight !== displayHeight;
                 if (resized || safeChanged) {
                     // 浮层先按目标尺寸定位，避免同步 resize 读取上一台设备的遮挡区域
                     notifyViewport(displayWidth, displayHeight, radius);
@@ -363,9 +386,13 @@ export default class Preview {
             }
         }
         /**
-         * 校验并保存本机选择
+         * 同一帧仅保存最后的选择，离页前补存
          */
         function saveSelection() {
+            if (!selectionDirty) {
+                return;
+            }
+            selectionDirty = false;
             if (customWidth.value
                 && customHeight.value
                 && customWidth.validity.valid
@@ -383,12 +410,18 @@ export default class Preview {
             catch {
                 // Preview still works without persistent storage.
             }
+        }
+        /**
+         * 合并同一帧内的选择和尺寸输入
+         */
+        function changeSelection() {
+            selectionDirty = true;
             retries = 3;
             queueUpdate();
         }
-        controls.addEventListener("change", saveSelection, options);
-        customSize.addEventListener("input", saveSelection, options);
-        model.addEventListener("change", saveSelection, options);
+        controls.addEventListener("change", changeSelection, options);
+        customSize.addEventListener("input", changeSelection, options);
+        model.addEventListener("change", changeSelection, options);
         window.addEventListener("resize", queueUpdate, options);
         window.addEventListener("orientationchange", queueUpdate, options);
         document.addEventListener("fullscreenchange", queueUpdate, options);
@@ -415,7 +448,7 @@ export default class Preview {
         if (canvas) {
             observe(new MutationObserver(() => {
                 synchronizeRenderWindow(window.cc);
-                if (!applied || shell.hidden) {
+                if (!applied || starting || shell.hidden) {
                     queueUpdate();
                 }
             })).observe(canvas, {
@@ -446,6 +479,7 @@ export default class Preview {
             attributeFilter: ["value"],
         });
         undo.push(() => {
+            saveSelection();
             controller.abort();
             clearTimeout(startupTimer);
             cancelAnimationFrame(animation);
@@ -461,6 +495,3 @@ export default class Preview {
 }
 const preview = new Preview();
 export { preview };
-window.addEventListener("pagehide", () => preview.stop());
-window.addEventListener("pageshow", () => preview.start());
-preview.start();

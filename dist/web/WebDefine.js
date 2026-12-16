@@ -279,6 +279,9 @@ export var WebDefine;
             .preview-phone-toolbar > .preview-debug-group { grid-row:4; }
         }
         #preview-phone-model[hidden], .toolbar.preview-phone-model-active #view-select { display:none; }
+        #GameDiv.preview-phone-starting {
+            width:var(--preview-phone-width) !important; height:var(--preview-phone-height) !important;
+        }
         #GameDiv.preview-phone-active { flex:none; overflow:visible; isolation:isolate;
             left:var(--preview-phone-center-x, 0px); top:var(--preview-phone-center-y, 0px); }
         #GameDiv.preview-phone-active #Cocos3dGameContainer { border-radius:inherit; overflow:hidden; }
