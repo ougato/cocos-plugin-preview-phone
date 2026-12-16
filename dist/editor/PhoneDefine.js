@@ -15,8 +15,10 @@ var PhoneDefine;
         // 页面生命周期改由入口持有前的模块
         "Preview.js": "0b66be725b4d54358d230b245f6ce4eff92126531169d4d609f61b482b2f7cec",
     };
-    // 已在测试项目启用的工具栏首帧入口和模块
+    // 已用于测试项目及 1.0.7 的首帧模块
     PhoneDefine.TOOLBAR_HASHES = {
+        // 1.0.7 原生标签回填前的工具栏
+        "Toolbar.js": "ff5e6647d9342cd79a4d34eeebc650dce9050c47ff815b23b1a25d125cecf12b",
         // 仅保护工具栏的入口
         "entry.ejs": "447fa830df89797233a388e9ec1019456a1c5f42a2d6edd4f1723da603854056",
         // 等待引擎后才显示机身的模块

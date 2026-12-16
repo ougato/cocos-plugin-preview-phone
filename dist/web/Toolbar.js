@@ -13,8 +13,37 @@ function element(root, selector) {
     }
     return child;
 }
-// 原生控件只移动位置，保留已有事件
+// 保留原生控件和已有事件
 export default class Toolbar {
+    /**
+     * 在原生脚本就绪前显示 Creator 已选中的设备和调试级别
+     * @param {HTMLElement} toolbar 原生工具栏
+     * @param {HTMLElement} view 原生设备选择
+     */
+    static restoreLabels(toolbar, view) {
+        if (!toolbar.classList.contains("disabled")) {
+            return;
+        }
+        const label = view.querySelector(".label #name");
+        if (label && !label.textContent?.trim()) {
+            const selected = view.querySelector("li.selected[data-device]")
+                ?? view.querySelector('li[data-device="Default"]');
+            const text = selected?.textContent?.trim();
+            if (text) {
+                // 原生全屏选项未标尺寸，Creator 初始化时会补上默认分辨率
+                const fullscreen = selected?.dataset.device === "FullScreen" && !/\(\d+X\d+\)$/.test(text);
+                label.textContent = fullscreen ? text + " (960X640)" : text;
+            }
+        }
+        const debug = toolbar.querySelector("#opts-debug-mode");
+        const level = debug?.getAttribute("value");
+        if (debug
+            && level
+            && debug.value !== level
+            && Array.from(debug.options).some((option) => option.value === level)) {
+            debug.value = level;
+        }
+    }
     /**
      * 安装工具栏并登记每一步恢复操作
      * @param {HTMLElement} toolbar 原生工具栏
@@ -69,6 +98,7 @@ export default class Toolbar {
                 }
             });
         }
+        Toolbar.restoreLabels(toolbar, view);
         document.head.append(style);
         toolbar.dataset.previewGrid = "";
         toolbar.classList.add("preview-phone-toolbar");
