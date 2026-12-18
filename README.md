@@ -32,21 +32,36 @@
 
 | 类型 | 预览效果 |
 | --- | --- |
-| 预设机型 | 80 个视口，覆盖手机、折叠屏和平板 |
+| 预设机型 | [80 个视口](#机型清单)，折叠与展开分别计数 |
 | 安全区 | 有参考数据的机型可显示安全边界 |
 | 自定义尺寸 | 宽高各支持 160 至 4096 像素，使用通用边框 |
 
+### 机型清单
+
+| 系列 | 视口数 | 型号 |
+| --- | ---: | --- |
+| iPhone 6–8 | 8 | 6、6 Plus、6s、6s Plus<br>7、7 Plus、8、8 Plus |
+| iPhone X、11 | 7 | X、XR、XS、XS Max<br>11、11 Pro、11 Pro Max |
+| iPhone 12、13 | 8 | 12 mini、12、12 Pro、12 Pro Max<br>13 mini、13、13 Pro、13 Pro Max |
+| iPhone 14–16 | 13 | 14、14 Plus、14 Pro、14 Pro Max<br>15、15 Plus、15 Pro、15 Pro Max<br>16e、16、16 Plus、16 Pro、16 Pro Max |
+| iPhone 17、18、Air | 7 | 17e、17、17 Pro、17 Pro Max<br>18 Pro、18 Pro Max<br>Air |
+| iPhone Duo、SE | 5 | Duo 外屏、Duo 内屏<br>SE 第 1 代、SE 第 2 代、SE 第 3 代 |
+| Google Pixel | 13 | 5、6 Pro、8、8 Pro、8a<br>9、9 Pro、9 Pro XL<br>9 Pro Fold 折叠、9 Pro Fold 展开<br>10、11、11 Pro |
+| Samsung Galaxy | 10 | A15、A27<br>Z Fold5 折叠、Z Fold5 展开<br>Z Fold6 折叠、Z Fold6 展开<br>Z Fold7 折叠、Z Fold7 展开<br>Z Fold8 折叠、Z Fold8 展开 |
+| 平板 | 7 | iPad mini 5、iPad mini (A20 Pro)<br>iPad (A16)、iPad Pro 13 英寸<br>Surface Pro 7、Surface Pro 10<br>小型平板 |
+| 通用 | 2 | 旧款 Android、超长屏 Android |
+
 ## 安装步骤
 
-将发布包解压到对应目录，确保目录内直接包含 package.json。也可在项目根目录执行对应命令
+在 Git 项目根目录执行对应版本的命令
 
-- Creator 2.4 · packages/preview-phone
+- Creator 2.4
 
     ```sh
     git submodule add -b master https://github.com/ougato/cocos-plugin-preview-phone.git packages/preview-phone
     ```
 
-- Creator 3.8 · extensions/preview-phone
+- Creator 3.8
 
     ```sh
     git submodule add -b master https://github.com/ougato/cocos-plugin-preview-phone.git extensions/preview-phone
@@ -56,7 +71,28 @@
 
 ## 版本管理
 
-以下命令以 Creator 3.8 为例，Creator 2.4 将 extensions 替换为 packages
+### Creator 2.4
+
+- 更新到最新稳定版
+
+    ```sh
+    git submodule update --remote -- packages/preview-phone
+    ```
+
+- 切换到指定版本，将 `TAG` 替换为版本标签
+
+    ```sh
+    git -C packages/preview-phone fetch --tags
+    git -C packages/preview-phone switch --detach TAG
+    ```
+
+- 拉取项目后，同步团队锁定的版本
+
+    ```sh
+    git submodule update --init -- packages/preview-phone
+    ```
+
+### Creator 3.8
 
 - 更新到最新稳定版
 
@@ -64,14 +100,14 @@
     git submodule update --remote -- extensions/preview-phone
     ```
 
-- 切换到指定版本，例如 `v1.1.1`
+- 切换到指定版本，将 `TAG` 替换为版本标签
 
     ```sh
     git -C extensions/preview-phone fetch --tags
-    git -C extensions/preview-phone switch --detach v1.1.1
+    git -C extensions/preview-phone switch --detach TAG
     ```
 
-- 提交子模块指针后，团队成员拉取项目并执行以下命令同步插件
+- 拉取项目后，同步团队锁定的版本
 
     ```sh
     git submodule update --init -- extensions/preview-phone
