@@ -193,6 +193,18 @@ export default class Toolbar {
             narrowTools.setAttribute("aria-expanded", String(expanded));
         }
         narrowTools.addEventListener("click", toggleTools);
+        // 2.4 单步按钮的独立容器会在隐藏时继续占位，沿用原按钮及事件
+        if (view.id === "opts-device") {
+            const pause = toolbar.querySelector(".item > #btn-pause");
+            const step = toolbar.querySelector(".item > #btn-step:only-child");
+            const holder = step?.parentElement;
+            if (pause && step && holder) {
+                move(holder);
+                move(step);
+                pause.after(step);
+                holder.remove();
+            }
+        }
         const debugItems = toolbar.querySelectorAll(":scope > .item:has(> :is(#opts-debug-mode, #btn-show-fps, #input-set-fps, #btn-pause, #btn-step)), :scope > #step-length");
         if (debugItems.length) {
             const debugGroup = document.createElement("div");

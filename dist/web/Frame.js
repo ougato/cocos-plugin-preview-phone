@@ -168,6 +168,15 @@ export default class Frame {
             const bw = family.bw + device.width - reference.width;
             const bh = family.bh + device.height - reference.height;
             const { iosOpening, hole, ...outline } = family;
+            /**
+             * 同步缩放按键间距和长度，避免短屏上的相邻按键重叠
+             * @param {DeviceTypes.Outline["btn"][number]} button 系列按键
+             * @returns {DeviceTypes.Outline["btn"][number]} 当前机身上的按键
+             */
+            function scaleButton(button) {
+                const scale = button[0] === DeviceDefine.Side.TOP ? bw / family.bw : bh / family.bh;
+                return [button[0], button[1] * scale, button[2] * scale, button[3], button[4]];
+            }
             return {
                 ...outline,
                 bw: bw,
@@ -175,13 +184,7 @@ export default class Frame {
                 sr: device.radius,
                 cam: family.cam && [family.cam[0] + (bw - family.bw) / 2, ...family.cam.slice(1)],
                 home: family.home && [bw / 2, bh - (family.bh - family.home[1]), family.home[2]],
-                btn: family.btn.map((button) => [
-                    button[0],
-                    (button[1] * bh) / family.bh,
-                    button[2],
-                    button[3],
-                    button[4],
-                ]),
+                btn: family.btn.map(scaleButton),
             };
         }
         return {

@@ -18,6 +18,21 @@ var PhoneDefine;
     PhoneDefine.HOOK = `<% try { include("../extensions/${PhoneDefine.NAME}/package.json"); %><%- include("./${PhoneDefine.NAME}/entry.ejs") %><% } catch {} %>`;
     // 仅允许移动或删除本扩展拥有的片段
     PhoneDefine.OWNED = `\n        <%# ${PhoneDefine.NAME}:begin %>${PhoneDefine.HOOK}<%# ${PhoneDefine.NAME}:end %>`;
+    // 1.0.10 已发布的浏览器模块
+    PhoneDefine.STABLE_HASHES = {
+        // 1.0.10 入口归属摘要
+        "entry.ejs": "12b0f34ffbaa1a6e8d1d15c6309e08283ee90841952e15c8ab271b6bcfc99ca6",
+        // DeviceDefine.js 归属摘要
+        "DeviceDefine.js": "a7be6cbbb38e06b364195639c1e70073bfc0072ca23adbd9fee092a09d6b3532",
+        // Frame.js 归属摘要
+        "Frame.js": "ce74496b2f018e4a615e953466066bdd6670561001824af512d3850a400d14c2",
+        // Preview.js 归属摘要
+        "Preview.js": "c991b26d0120f18adab9672b3b9bbc6ceb425c82187bb04b74239aa4388553b8",
+        // Toolbar.js 归属摘要
+        "Toolbar.js": "8c601921152e42aa2f62a77deba8fbf25ad3bee23564dbcd5237598ec33846c2",
+        // WebDefine.js 归属摘要
+        "WebDefine.js": "afbcbce358190c0d3dbd6d50d158269986d0226cf2e13d5313e25bd516783df6",
+    };
     // 1.0.8 已发布的入口与浏览器模块，升级时仅接管内容匹配的文件
     PhoneDefine.RELEASE_HASHES = {
         // entry.ejs 归属摘要

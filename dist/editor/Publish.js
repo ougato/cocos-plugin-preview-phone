@@ -77,6 +77,7 @@ function stock() {
  * @returns {string} 生成目录路径
  */
 function install(script) {
+    var _a;
     if (installed) {
         return installed.directory;
     }
@@ -89,7 +90,7 @@ function install(script) {
     }
     const templateStat = statPath(template);
     const rootStat = statPath(root);
-    if (rootStat?.isSymbolicLink()
+    if ((rootStat === null || rootStat === void 0 ? void 0 : rootStat.isSymbolicLink())
         || (templateStat
             && !ordinary(template))) {
         throw new Error("预览模板路径冲突");
@@ -105,7 +106,7 @@ function install(script) {
         && !original.includes(PhoneDefine_js_1.PhoneDefine.HOOK)
         && !early.test(original)
         && !anchor.test(original)
-        && original.match(html)?.length !== 1) {
+        && ((_a = original.match(html)) === null || _a === void 0 ? void 0 : _a.length) !== 1) {
         throw new Error("模板缺少 Creator 启动入口或唯一的 body 结束标签，未修改模板");
     }
     if (original.split(PhoneDefine_js_1.PhoneDefine.HOOK).length > 2
@@ -130,7 +131,7 @@ function install(script) {
         }
         files.set(file, fs.readFileSync(path.join(source, file), "utf8"));
     }
-    const obsolete = [];
+    const obsolete = new Map();
     if (statPath(directory)) {
         if (!fs.lstatSync(directory).isDirectory()) {
             throw new Error("生成目录不能是链接");
@@ -169,7 +170,8 @@ function install(script) {
             }
             const previous = file === "entry.ejs.tmp" ? "entry.ejs" : file;
             const hash = checksum(previous, body);
-            const knownModule = PhoneDefine_js_1.PhoneDefine.RELEASE_HASHES[previous] === hash
+            const knownModule = PhoneDefine_js_1.PhoneDefine.STABLE_HASHES[previous] === hash
+                || PhoneDefine_js_1.PhoneDefine.RELEASE_HASHES[previous] === hash
                 || PhoneDefine_js_1.PhoneDefine.PREVIOUS_HASHES[previous] === hash
                 || PhoneDefine_js_1.PhoneDefine.TOOLBAR_HASHES[previous] === hash;
             const currentEntry = previous === "entry.ejs" && checksum(previous, entryBody) === hash;
@@ -179,7 +181,7 @@ function install(script) {
             if (!managedFiles || !replaceable) {
                 throw new Error("保留已有文件，请检查 " + location);
             }
-            obsolete.push(location);
+            obsolete.set(location, body);
         }
     }
     fs.mkdirSync(directory, {
@@ -187,14 +189,9 @@ function install(script) {
     });
     files.set(".gitignore", signature);
     files.set("entry.ejs", entryBody);
-    installed = {
-        directory: directory,
-        template: template,
-        addition: addition,
-        files: files,
-    };
+    const created = new Map();
     try {
-        for (const location of obsolete) {
+        for (const location of obsolete.keys()) {
             fs.unlinkSync(location);
         }
         for (const [file, body] of files) {
@@ -203,6 +200,7 @@ function install(script) {
                 fs.writeFileSync(dest, body, {
                     flag: "wx",
                 });
+                created.set(dest, body);
             }
         }
         // 自动模板将唯一入口移至工具栏解析前，固定入口和项目统一分发器保持原样
@@ -221,10 +219,29 @@ function install(script) {
                 flag: templateStat ? "w" : "wx",
             });
         }
+        installed = {
+            directory: directory,
+            template: template,
+            addition: addition,
+            files: files,
+        };
         return directory;
     }
     catch (error) {
-        withdraw(true);
+        // 仅撤销本次创建的文件，保留未变的模块和并发写入的内容
+        for (const [dest, body] of created) {
+            if (ordinary(dest) && fs.readFileSync(dest, "utf8") === body) {
+                fs.unlinkSync(dest);
+            }
+        }
+        for (const [dest, body] of obsolete) {
+            if (!statPath(dest)) {
+                fs.writeFileSync(dest, body, { flag: "wx" });
+            }
+        }
+        if (!fs.readdirSync(directory).length) {
+            fs.rmdirSync(directory);
+        }
         throw error;
     }
 }
@@ -232,28 +249,21 @@ function install(script) {
  * 仅撤回本会话未被修改的文件和模板片段
  */
 function uninstall() {
-    withdraw(false);
-}
-/**
- * 已由其他会话接管时保留整组文件
- * @param {boolean} rollback 是否正在撤销未完成的安装
- */
-function withdraw(rollback) {
+    var _a, _b;
     if (!installed) {
         return;
     }
     const { directory, template, addition, files } = installed;
     installed = undefined;
-    if (statPath(path.dirname(directory))?.isSymbolicLink()) {
+    if ((_a = statPath(path.dirname(directory))) === null || _a === void 0 ? void 0 : _a.isSymbolicLink()) {
         return;
     }
     const entry = path.join(directory, "entry.ejs");
-    if (!statPath(directory)?.isDirectory()) {
+    if (!((_b = statPath(directory)) === null || _b === void 0 ? void 0 : _b.isDirectory())) {
         return;
     }
-    if (!rollback
-        && (!ordinary(entry)
-            || fs.readFileSync(entry, "utf8") !== files.get("entry.ejs"))) {
+    if (!ordinary(entry)
+        || fs.readFileSync(entry, "utf8") !== files.get("entry.ejs")) {
         return;
     }
     if (addition && ordinary(template)) {

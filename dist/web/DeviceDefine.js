@@ -1956,7 +1956,7 @@ export var DeviceDefine;
             home: [428.5, 1232, 67],
             // 按键边缘、中心、长度、凸起和可选颜色
             btn: [
-                [Side.TOP, 767, 65, 1.9],
+                [Side.TOP, 735, 65, 1.9],
                 [Side.RIGHT, 152, 65, 1.9],
                 [Side.RIGHT, 237, 65, 1.9],
             ],
@@ -2206,7 +2206,7 @@ export var DeviceDefine;
             cam: [899.1, 643.2, 18],
             // 按键边缘、中心、长度、凸起和可选颜色
             btn: [
-                [Side.TOP, 803.8, 88.3, 2],
+                [Side.TOP, 801, 88.3, 2],
                 [Side.RIGHT, 143.6, 52, 2],
                 [Side.RIGHT, 206, 52, 2],
             ],

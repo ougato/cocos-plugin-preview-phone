@@ -76,7 +76,7 @@ export var WebDefine;
         .preview-phone-toolbar .preview-device-group {
             display:flex; align-items:center; min-width:0; max-width:100%;
         }
-        .preview-phone-toolbar .preview-device-group > .item:has(> #view-select) {
+        .preview-phone-toolbar .preview-device-group > .item:has(> :is(#view-select, #opts-device)) {
             display:flex; align-items:center; padding:2px;
             min-width:0; box-sizing:border-box; margin:0;
             border-radius:10px 0 0 10px;
@@ -314,8 +314,25 @@ export var WebDefine;
             }
             .preview-phone-toolbar > .preview-debug-group { grid-row:4; }
         }
-        #preview-phone-model[hidden], .toolbar.preview-phone-model-active #view-select { display:none; }
-        #GameDiv.preview-phone-starting {
+        #preview-phone-model[hidden], .toolbar.preview-phone-model-active :is(#view-select, #opts-device) { display:none; }
+        .preview-phone-toolbar #opts-device { max-width:300px; min-width:0; }
+        .contentWrap:has(> #GameDiv.preview-phone-legacy) {
+            height:100%; min-height:0; justify-content:center; overflow:hidden;
+        }
+        #GameDiv.preview-phone-active #Cocos2dGameContainer { border-radius:inherit; overflow:hidden; }
+        .preview-phone-toolbar:has(#opts-device) > .item:has(> #btn-recompile:only-child),
+        .preview-phone-toolbar:has(#opts-device) ~ #recompiling { display:none !important; }
+        .preview-phone-toolbar:has(#opts-device) :is(#btn-pause, #btn-step) { border-radius:8px !important; }
+        #GameDiv.preview-phone-legacy > :is(#splash, #GameCanvas) {
+            width:100% !important; height:100% !important; border-radius:inherit;
+        }
+        #GameDiv.preview-phone-legacy > #splash { overflow:hidden; }
+        #GameDiv.preview-phone-legacy > #splash > .progress-bar {
+            top:auto; bottom:10%; margin-top:0 !important;
+        }
+        #GameDiv.preview-phone-legacy { position:relative; right:auto; bottom:auto; }
+        #GameDiv.preview-phone-starting,
+        #GameDiv.preview-phone-legacy {
             width:var(--preview-phone-width) !important; height:var(--preview-phone-height) !important;
         }
         #GameDiv.preview-phone-active { flex:none; overflow:visible; isolation:isolate;

@@ -1,6 +1,6 @@
 [![Version](https://img.shields.io/github/v/tag/ougato/cocos-plugin-preview-phone?label=version&sort=semver)](https://github.com/ougato/cocos-plugin-preview-phone/tags)
 [![License](https://img.shields.io/github/license/ougato/cocos-plugin-preview-phone)](LICENSE)
-[![Cocos Creator](https://img.shields.io/badge/Cocos_Creator-3.8.0%20%E2%80%93%203.8.8-007ACC)](#版本支持)
+[![Cocos Creator](https://img.shields.io/badge/Cocos_Creator-2.4%20%7C%203.8-007ACC)](#版本支持)
 [![Stars](https://img.shields.io/github/stars/ougato/cocos-plugin-preview-phone)](https://github.com/ougato/cocos-plugin-preview-phone/stargazers)
 [![Forks](https://img.shields.io/github/forks/ougato/cocos-plugin-preview-phone)](https://github.com/ougato/cocos-plugin-preview-phone/forks)
 [![Issues](https://img.shields.io/github/issues/ougato/cocos-plugin-preview-phone)](https://github.com/ougato/cocos-plugin-preview-phone/issues)
@@ -15,6 +15,9 @@
 
 ### 版本支持
 
+- 2.4.13
+- 2.4.14
+- 2.4.15
 - 3.8.0
 - 3.8.1
 - 3.8.2
@@ -35,15 +38,25 @@
 
 ## 安装步骤
 
-- 在已使用 Git 的 Creator 项目根目录执行
+将发布包解压到对应目录，确保目录内直接包含 package.json。也可在项目根目录执行对应命令
+
+- Creator 2.4 · packages/preview-phone
+
+    ```sh
+    git submodule add -b master https://github.com/ougato/cocos-plugin-preview-phone.git packages/preview-phone
+    ```
+
+- Creator 3.8 · extensions/preview-phone
 
     ```sh
     git submodule add -b master https://github.com/ougato/cocos-plugin-preview-phone.git extensions/preview-phone
     ```
 
-    > **安装完成后，重启 Cocos Creator 界面**
+> **安装完成后，重启 Cocos Creator 界面**
 
 ## 版本管理
+
+以下命令以 Creator 3.8 为例，Creator 2.4 将 extensions 替换为 packages
 
 - 更新到最新稳定版
 
@@ -51,11 +64,11 @@
     git submodule update --remote -- extensions/preview-phone
     ```
 
-- 切换到指定版本，例如 `v1.0.9`
+- 切换到指定版本，例如 `v1.1.0`
 
     ```sh
     git -C extensions/preview-phone fetch --tags
-    git -C extensions/preview-phone switch --detach v1.0.9
+    git -C extensions/preview-phone switch --detach v1.1.0
     ```
 
 - 提交子模块指针后，团队成员拉取项目并执行以下命令同步插件
@@ -71,6 +84,10 @@
 3. 点击旋转按钮检查横竖屏布局，点击安全区按钮查看边界，灰色表示该机型没有安全区数据
 4. 切回「普通模式」恢复原生视口。浏览器允许本地存储时，刷新后沿用上次选择
 
+## 项目依赖
+
+使用 Creator 原生浏览器预览工具栏。2.4 使用内置预览服务，3.8 使用默认模板或保留原生控件的 index.ejs
+
 ## 验证步骤
 
 选择「手机模式」并切换到 iPhone 14，确认画面显示在机身内。旋转后画面应横向显示，刷新后仍选中该机型
@@ -84,4 +101,7 @@
 
 [MIT 许可证](LICENSE)
 
-机身与设备数据参考 [Phone Sim](https://github.com/kandelucky/phone-sim/tree/8071dd3) 和 [Chromium DevTools](https://github.com/ChromeDevTools/devtools-frontend/blob/ce747ba6d7667475f703f39092a85faa18c7ecac/front_end/models/emulation/EmulatedDevices.ts)，随包保留各自许可
+- 机身设计参考
+    - [Phone Sim](https://github.com/kandelucky/phone-sim/tree/8071dd3) · [MIT 许可证](docs/phone-sim.LICENSE)
+- 设备数据参考
+    - [Chromium DevTools](https://github.com/ChromeDevTools/devtools-frontend/blob/ce747ba6d7667475f703f39092a85faa18c7ecac/front_end/models/emulation/EmulatedDevices.ts) · [BSD 3-Clause 许可证](docs/chromium.LICENSE)
