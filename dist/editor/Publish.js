@@ -139,7 +139,9 @@ function install(script) {
         const managedFiles = ordinary(marker) && fs.readFileSync(marker, "utf8") === signature;
         const entries = fs.readdirSync(directory);
         const isLegacy = entries.includes("preview.js");
-        const expected = isLegacy ? ["preview.js"] : [...files.keys()];
+        const prior = Object.keys(PhoneDefine_js_1.PhoneDefine.PHONE_HASHES);
+        const oldLayout = entries.length === prior.length + 2 && prior.every((key) => entries.includes(key));
+        const expected = isLegacy ? ["preview.js"] : oldLayout ? prior : [...files.keys()];
         const hasEntry = entries.includes("entry.ejs") || entries.includes("entry.ejs.tmp");
         const incomplete = !managedFiles
             || !entries.includes(".gitignore")
@@ -170,7 +172,8 @@ function install(script) {
             }
             const previous = file === "entry.ejs.tmp" ? "entry.ejs" : file;
             const hash = checksum(previous, body);
-            const knownModule = PhoneDefine_js_1.PhoneDefine.STABLE_HASHES[previous] === hash
+            const knownModule = (oldLayout && PhoneDefine_js_1.PhoneDefine.PHONE_HASHES[previous] === hash)
+                || PhoneDefine_js_1.PhoneDefine.STABLE_HASHES[previous] === hash
                 || PhoneDefine_js_1.PhoneDefine.RELEASE_HASHES[previous] === hash
                 || PhoneDefine_js_1.PhoneDefine.PREVIOUS_HASHES[previous] === hash
                 || PhoneDefine_js_1.PhoneDefine.TOOLBAR_HASHES[previous] === hash;

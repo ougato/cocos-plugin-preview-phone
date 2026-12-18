@@ -1,3 +1,27 @@
+/* Phone Sim portions
+MIT License
+
+Copyright (c) 2026 Lasha Kandelaki
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+import { CapsuleDefine } from "./CapsuleDefine.js";
 // Phone Sim 8071dd3 和 Chromium DevTools ce747ba 的设备数据
 export var DeviceDefine;
 (function (DeviceDefine) {
@@ -22,6 +46,9 @@ export var DeviceDefine;
     // 机型分组
     let Group;
     (function (Group) {
+        // 平台专有逻辑视口，采用通用边框
+        Group["WECHAT"] = "\u5FAE\u4FE1\u6A21\u62DF\u5668";
+        Group["DOUYIN"] = "\u6296\u97F3\u6A21\u62DF\u5668";
         // Apple iPhone 设备
         Group["IPHONE"] = "Apple iPhone";
         // Google Pixel 设备
@@ -2256,4 +2283,81 @@ export var DeviceDefine;
         // ti 材质明暗过渡
         [Material.TITANIUM]: ["#8d887f", "#c4bfb5", "#6f6b64"],
     };
+    // 平台预设按机型标识索引，禁止按显示尺寸推测设备
+    DeviceDefine.CAPSULES = {
+        wechat: new Map(),
+        douyin: new Map(),
+    };
+    /**
+     * 按平台模拟器的边距和手机逻辑安全区估算缺失位置，不写回实测表
+     * @param {string} id 当前机型标识
+     * @param {boolean} wechat 微信平台
+     * @param {boolean} landscape 是否横屏
+     * @param {number} radius 当前屏幕圆角
+     * @returns {number} 逻辑顶距
+     */
+    function estimateTop(id, wechat, landscape, radius) {
+        const device = DeviceDefine.MODELS[id];
+        const safeTop = device?.portrait?.[0] ?? 0;
+        const profile = wechat ? CapsuleDefine.WECHAT_STYLE : CapsuleDefine.DOUYIN_STYLE;
+        let top = wechat ? 12 : 10;
+        if (!landscape) {
+            if (wechat) {
+                // 微信刘海机型沿用刘海安全高度，经典 iPhone 在状态栏下留出四个逻辑像素
+                top = device?.shape === Shape.NOTCH ? safeTop : 10;
+                if (device?.group === Group.IPHONE && device.shape === Shape.CLASSIC) {
+                    top = safeTop + 4;
+                }
+            }
+            else {
+                // 抖音竖屏优先避开状态栏，缺少安全区时采用对应设备类别的参考值
+                const tablet = device?.group === Group.TABLET || device?.name.startsWith("iPad");
+                const desktop = device?.name.startsWith("Windows") || device?.name.startsWith("Mac ");
+                top = desktop ? 10 : tablet ? 30 : (safeTop || 20) + 10;
+            }
+        }
+        // 胶囊右上圆弧不能越过屏幕圆弧，仅修正估算位置
+        const inset = Math.max(0, radius - profile.corner);
+        const dx = Math.max(0, inset - profile.right);
+        const minimum = inset - Math.sqrt(inset * inset - dx * dx);
+        return Math.max(top, Math.ceil(minimum));
+    }
+    DeviceDefine.estimateTop = estimateTop;
+    // 保留原机型及安全区，仅为缺失或基准尺寸不同的预设补充通用边框
+    DeviceDefine.MODELS = buildModels();
+    /**
+     * 合并平台基准视口与手机菜单
+     * @returns {Record<string, DeviceTypes.Device>} 菜单机型
+     */
+    function buildModels() {
+        const models = { ...DeviceDefine.DEVICES };
+        for (const platform of [CapsuleDefine.Platform.WECHAT, CapsuleDefine.Platform.DOUYIN]) {
+            const wechat = platform === CapsuleDefine.Platform.WECHAT;
+            const index = DeviceDefine.CAPSULES[platform];
+            for (const row of wechat ? CapsuleDefine.WECHAT : CapsuleDefine.DOUYIN) {
+                const [name, width, height] = row;
+                let mapped = false;
+                for (const [id, device] of Object.entries(DeviceDefine.DEVICES)) {
+                    if (device.width === width && device.height === height
+                        && (device.name.toLowerCase() === name.toLowerCase() || CapsuleDefine.ALIASES[id] === name)) {
+                        index.set(id, row);
+                        mapped = true;
+                    }
+                }
+                if (!mapped) {
+                    const id = platform + ":" + name;
+                    models[id] = {
+                        name: name + " · " + width + "×" + height,
+                        group: wechat ? Group.WECHAT : Group.DOUYIN,
+                        width: width,
+                        height: height,
+                        shape: Shape.GENERIC,
+                        radius: 16,
+                    };
+                    index.set(id, row);
+                }
+            }
+        }
+        return models;
+    }
 })(DeviceDefine || (DeviceDefine = {}));

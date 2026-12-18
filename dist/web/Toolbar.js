@@ -48,7 +48,7 @@ export default class Toolbar {
             ...toolbar.querySelectorAll("button, input, span, select, #btn-rotate"),
         ]) {
             const values = attributes.map((key) => control.getAttribute(key));
-            const label = control.matches(".toolbar > span.item, #step-length > span:first-child, .item:has(> #input-set-fps) > span") && !control.childElementCount
+            const label = control.matches(".toolbar > span.item, .item:has(> #input-set-fps) > span") && !control.childElementCount
                 ? control.textContent
                 : null;
             const icon = control.style.getPropertyValue("--preview-toolbar-icon");
@@ -149,11 +149,6 @@ export default class Toolbar {
             move(debugLabel);
             debugMode.before(debugLabel);
         }
-        const stepLabel = toolbar.querySelector("#step-length > span:first-child");
-        if (stepLabel) {
-            stepLabel.textContent = "步长";
-        }
-        toolbar.querySelector("#step-length > input")?.setAttribute("aria-label", "单步时长（毫秒）");
         const fpsUnit = toolbar.querySelector(".item:has(> #input-set-fps) > span");
         if (fpsUnit) {
             fpsUnit.textContent = "FPS";
@@ -175,8 +170,11 @@ export default class Toolbar {
         const safeLabel = element(controls, "label");
         safeLabel.classList.add("preview-toolbar-icon");
         safeLabel.style.setProperty("--preview-toolbar-icon", iconUrl(`<path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/>`));
-        toolbar.append(controls);
-        undo.push(() => controls.remove());
+        const tools = document.createElement("div");
+        tools.id = "preview-phone-tools";
+        tools.append(controls);
+        toolbar.append(tools);
+        undo.push(() => tools.remove());
         const narrowTools = document.createElement("button");
         narrowTools.type = "button";
         narrowTools.id = "preview-narrow-tools";
@@ -205,7 +203,7 @@ export default class Toolbar {
                 holder.remove();
             }
         }
-        const debugItems = toolbar.querySelectorAll(":scope > .item:has(> :is(#opts-debug-mode, #btn-show-fps, #input-set-fps, #btn-pause, #btn-step)), :scope > #step-length");
+        const debugItems = toolbar.querySelectorAll(":scope > .item:has(> :is(#opts-debug-mode, #btn-show-fps, #input-set-fps, #btn-pause, #btn-step))");
         if (debugItems.length) {
             const debugGroup = document.createElement("div");
             debugGroup.className = "preview-debug-group";
@@ -226,7 +224,7 @@ export default class Toolbar {
         const customSize = element(controls, ".custom-size");
         const [customWidth, customHeight] = customSize.querySelectorAll("input");
         const groups = new Map();
-        for (const [id, device] of Object.entries(DeviceDefine.DEVICES)) {
+        for (const [id, device] of Object.entries(DeviceDefine.MODELS)) {
             let group = groups.get(device.group);
             if (!group) {
                 group = document.createElement("optgroup");
@@ -246,7 +244,7 @@ export default class Toolbar {
                 if ("model" in saved
                     && typeof saved.model === "string"
                     && (saved.model === WebDefine.CUSTOM_MODEL
-                        || Object.hasOwn(DeviceDefine.DEVICES, saved.model))) {
+                        || Object.hasOwn(DeviceDefine.MODELS, saved.model))) {
                     model.value = saved.model;
                 }
                 safe.checked = "safe" in saved && saved.safe === true;

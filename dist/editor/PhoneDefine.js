@@ -18,6 +18,14 @@ var PhoneDefine;
     PhoneDefine.HOOK = `<% try { include("../extensions/${PhoneDefine.NAME}/package.json"); %><%- include("./${PhoneDefine.NAME}/entry.ejs") %><% } catch {} %>`;
     // 仅允许移动或删除本扩展拥有的片段
     PhoneDefine.OWNED = `\n        <%# ${PhoneDefine.NAME}:begin %>${PhoneDefine.HOOK}<%# ${PhoneDefine.NAME}:end %>`;
+    // 1.1.2 合并胶囊前的完整浏览器模块
+    PhoneDefine.PHONE_HASHES = {
+        "DeviceDefine.js": "cf0d42757032dc4405282ecd7bb25c529ebca709123cd3d26461f628cdf377be",
+        "Frame.js": "321b5beae50a84e2e29abfdec8583022cd88ddb44afb9b9901fee775baa83809",
+        "Preview.js": "5cfc84cf28c784c619cd989239f27353fba9e94e69cc858f011efc72c8ca0110",
+        "Toolbar.js": "6752c64544ecf67b4eb5a86937e3bb630b4a549c46be1a0fc7b2995cd20e76b7",
+        "WebDefine.js": "ffc70f30c77d414ff69b7393e9341425d233becfd396b977490985d757177c95",
+    };
     // 1.0.10 已发布的浏览器模块
     PhoneDefine.STABLE_HASHES = {
         // 1.0.10 入口归属摘要

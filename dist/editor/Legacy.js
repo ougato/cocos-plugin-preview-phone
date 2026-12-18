@@ -17,7 +17,7 @@ function installLegacy(entry) {
     }
     const prefix = "/" + PhoneDefine_js_1.PhoneDefine.NAME + "/";
     // 让浏览器在执行引擎脚本前并行请求模块，避免二次解析触发串行下载
-    const modules = ["DeviceDefine", "Frame", "Toolbar", "WebDefine"];
+    const modules = ["Capsule", "CapsuleDefine", "DeviceDefine", "Frame", "Toolbar", "WebDefine"];
     const preload = modules.map((file) => '<link rel="modulepreload" href="' + prefix + file + '.js">').join("");
     const serve = (req, res, next) => {
         var _a;

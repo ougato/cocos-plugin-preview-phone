@@ -1,3 +1,4 @@
+import Capsule from "./Capsule.js";
 import { DeviceDefine } from "./DeviceDefine.js";
 import Frame from "./Frame.js";
 import Toolbar from "./Toolbar.js";
@@ -52,11 +53,12 @@ export default class Preview {
         const legacy = view.id === "opts-device";
         const undo = this._undo;
         const { mode, model, safe, safeLabel, controls, customSize, customWidth, customHeight, body, shell, rotate, cutout, glassDetail, gesture, safeRect, } = Toolbar.mount(toolbar, game, view, undo);
-        const devices = DeviceDefine.DEVICES;
+        const devices = DeviceDefine.MODELS;
         let customDimensions = { width: customWidth.valueAsNumber, height: customHeight.valueAsNumber };
         const controller = new AbortController();
         const signal = controller.signal;
         const options = { signal: signal };
+        const capsule = new Capsule(controls, shell, signal, queueUpdate);
         let animation = 0;
         let retries = WebDefine.LAYOUT_RETRIES;
         let selectionDirty = false;
@@ -223,6 +225,7 @@ export default class Preview {
                 safe.disabled = disableSafe;
             }
             if (!active) {
+                capsule.render("", false, 0, 0, 0);
                 shell.hidden = true;
                 body.hidden = true;
                 if (applied) {
@@ -245,6 +248,7 @@ export default class Preview {
             const width = landscape ? device.height : device.width;
             const height = landscape ? device.width : device.height;
             const frame = Frame.resolve(model.value, device);
+            capsule.render(model.value, landscape, width, height, frame.sr);
             const frameWidth = landscape ? frame.bh : frame.bw;
             const frameHeight = landscape ? frame.bw : frame.bh;
             const scale = Math.min(1, Math.max(WebDefine.MIN_SCALE, (wrap.clientWidth - WebDefine.FRAME_MARGIN) / frameWidth), Math.max(WebDefine.MIN_SCALE, (wrap.clientHeight - WebDefine.FRAME_MARGIN) / frameHeight));
