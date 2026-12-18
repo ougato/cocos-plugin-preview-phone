@@ -2,9 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.load = load;
 exports.unload = unload;
-const PhoneDefine_js_1 = require("./editor/PhoneDefine.js");
-const Legacy_js_1 = require("./editor/Legacy.js");
-const Publish_js_1 = require("./editor/Publish.js");
+const PhoneDefine_js_1 = require("./shared/PhoneDefine.js");
+const Legacy_js_1 = require("./creator2/Legacy.js");
+const Publish_js_1 = require("./creator3/Publish.js");
 // 浏览器入口使用与主进程相同的注册名
 const name = PhoneDefine_js_1.PhoneDefine.NAME;
 // 仅在 2.4 持有中间件的撤销方法

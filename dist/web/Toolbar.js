@@ -141,6 +141,17 @@ export default class Toolbar {
         }
         toolbar.querySelector("#opts-debug-mode")?.setAttribute("aria-label", "调试级别");
         toolbar.querySelector("#input-set-fps")?.setAttribute("aria-label", "目标帧率");
+        // Creator 3.x 的自绘列表不会自动滚动到当前机型
+        const deviceMenu = view.querySelector(".options");
+        if (deviceMenu) {
+            const selection = new MutationObserver(() => {
+                if (deviceMenu.hasAttribute("open")) {
+                    deviceMenu.querySelector("li.selected")?.scrollIntoView({ block: "center", inline: "nearest" });
+                }
+            });
+            selection.observe(deviceMenu, { attributeFilter: ["open"] });
+            undo.push(() => selection.disconnect());
+        }
         const debugLabel = toolbar.querySelector(":scope > span.preview-toolbar-icon");
         const debugMode = toolbar.querySelector("#opts-debug-mode");
         if (debugLabel && debugMode) {

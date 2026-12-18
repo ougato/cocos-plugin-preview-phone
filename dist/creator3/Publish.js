@@ -5,7 +5,8 @@ exports.uninstall = uninstall;
 const crypto_1 = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const PhoneDefine_js_1 = require("./PhoneDefine.js");
+const PhoneDefine_js_1 = require("../shared/PhoneDefine.js");
+const TemplateDefine_js_1 = require("./TemplateDefine.js");
 // 未安装或已卸载时为空
 let installed;
 /**
@@ -66,7 +67,7 @@ function stock() {
         }
         const file = path.join(root, "builtin", "preview", "static", "views", "index.ejs");
         if (fs.existsSync(file)) {
-            return PhoneDefine_js_1.PhoneDefine.GENERATED + "\n" + fs.readFileSync(file, "utf8");
+            return TemplateDefine_js_1.TemplateDefine.GENERATED + "\n" + fs.readFileSync(file, "utf8");
         }
     }
     throw new Error("找不到当前 Creator 的官方预览模板");
@@ -98,25 +99,25 @@ function install(script) {
     const current = templateStat ? fs.readFileSync(template, "utf8") : stock();
     const legacy = /^        <!-- preview-phone:start -->\r?\n        <script defer src="\.\/preview-phone\/preview\.js"><\/script>\r?\n        <!-- preview-phone:end -->\r?\n/m;
     const original = current.replace(legacy, "");
-    const managed = original.includes(PhoneDefine_js_1.PhoneDefine.DISPATCHER);
+    const managed = original.includes(TemplateDefine_js_1.TemplateDefine.DISPATCHER);
     const early = /<\/head\s*>|<body(?:\s[^>]*)?>|<%-\s*include\(cocosToolBar[^%]*%>/i;
     const anchor = /<%-\s*include\(cocosTemplate[^%]*%>/;
     const html = /<\/body\s*>/gi;
     if (!managed
-        && !original.includes(PhoneDefine_js_1.PhoneDefine.HOOK)
+        && !original.includes(TemplateDefine_js_1.TemplateDefine.HOOK)
         && !early.test(original)
         && !anchor.test(original)
         && ((_a = original.match(html)) === null || _a === void 0 ? void 0 : _a.length) !== 1) {
         throw new Error("模板缺少 Creator 启动入口或唯一的 body 结束标签，未修改模板");
     }
-    if (original.split(PhoneDefine_js_1.PhoneDefine.HOOK).length > 2
-        || original.split(PhoneDefine_js_1.PhoneDefine.DISPATCHER).length > 2) {
+    if (original.split(TemplateDefine_js_1.TemplateDefine.HOOK).length > 2
+        || original.split(TemplateDefine_js_1.TemplateDefine.DISPATCHER).length > 2) {
         throw new Error("预览模板包含重复入口");
     }
-    const windowsLine = PhoneDefine_js_1.PhoneDefine.OWNED.replace("\n", "\r\n");
-    const line = original.includes(windowsLine) ? windowsLine : PhoneDefine_js_1.PhoneDefine.OWNED;
+    const windowsLine = TemplateDefine_js_1.TemplateDefine.OWNED.replace("\n", "\r\n");
+    const line = original.includes(windowsLine) ? windowsLine : TemplateDefine_js_1.TemplateDefine.OWNED;
     const hasOwned = original.includes(line);
-    const needsHook = hasOwned || !original.includes(PhoneDefine_js_1.PhoneDefine.HOOK);
+    const needsHook = hasOwned || !original.includes(TemplateDefine_js_1.TemplateDefine.HOOK);
     const addition = !managed && needsHook ? line : "";
     const marker = path.join(directory, ".gitignore");
     const signature = "# " + PhoneDefine_js_1.PhoneDefine.NAME + " generated\n*\n";
@@ -139,7 +140,7 @@ function install(script) {
         const managedFiles = ordinary(marker) && fs.readFileSync(marker, "utf8") === signature;
         const entries = fs.readdirSync(directory);
         const isLegacy = entries.includes("preview.js");
-        const prior = Object.keys(PhoneDefine_js_1.PhoneDefine.PHONE_HASHES);
+        const prior = Object.keys(TemplateDefine_js_1.TemplateDefine.PHONE_HASHES);
         const oldLayout = entries.length === prior.length + 2 && prior.every((key) => entries.includes(key));
         const expected = isLegacy ? ["preview.js"] : oldLayout ? prior : [...files.keys()];
         const hasEntry = entries.includes("entry.ejs") || entries.includes("entry.ejs.tmp");
@@ -172,14 +173,15 @@ function install(script) {
             }
             const previous = file === "entry.ejs.tmp" ? "entry.ejs" : file;
             const hash = checksum(previous, body);
-            const knownModule = (oldLayout && PhoneDefine_js_1.PhoneDefine.PHONE_HASHES[previous] === hash)
-                || PhoneDefine_js_1.PhoneDefine.STABLE_HASHES[previous] === hash
-                || PhoneDefine_js_1.PhoneDefine.RELEASE_HASHES[previous] === hash
-                || PhoneDefine_js_1.PhoneDefine.PREVIOUS_HASHES[previous] === hash
-                || PhoneDefine_js_1.PhoneDefine.TOOLBAR_HASHES[previous] === hash;
+            const knownModule = (oldLayout && TemplateDefine_js_1.TemplateDefine.PHONE_HASHES[previous] === hash)
+                || TemplateDefine_js_1.TemplateDefine.CAPSULE_RELEASE_HASHES[previous] === hash
+                || TemplateDefine_js_1.TemplateDefine.STABLE_HASHES[previous] === hash
+                || TemplateDefine_js_1.TemplateDefine.RELEASE_HASHES[previous] === hash
+                || TemplateDefine_js_1.TemplateDefine.PREVIOUS_HASHES[previous] === hash
+                || TemplateDefine_js_1.TemplateDefine.TOOLBAR_HASHES[previous] === hash;
             const currentEntry = previous === "entry.ejs" && checksum(previous, entryBody) === hash;
             const replaceable = isLegacy
-                ? PhoneDefine_js_1.PhoneDefine.GENERATED_HASHES[previous] === hash
+                ? TemplateDefine_js_1.TemplateDefine.GENERATED_HASHES[previous] === hash
                 : knownModule || currentEntry;
             if (!managedFiles || !replaceable) {
                 throw new Error("保留已有文件，请检查 " + location);
@@ -271,9 +273,9 @@ function uninstall() {
     }
     if (addition && ordinary(template)) {
         const text = fs.readFileSync(template, "utf8");
-        const next = text.replace(PhoneDefine_js_1.PhoneDefine.OWNED.replace("\n", "\r\n"), "").replace(PhoneDefine_js_1.PhoneDefine.OWNED, "");
+        const next = text.replace(TemplateDefine_js_1.TemplateDefine.OWNED.replace("\n", "\r\n"), "").replace(TemplateDefine_js_1.TemplateDefine.OWNED, "");
         if (text !== next) {
-            if (next.startsWith(PhoneDefine_js_1.PhoneDefine.GENERATED) && next === stock()) {
+            if (next.startsWith(TemplateDefine_js_1.TemplateDefine.GENERATED) && next === stock()) {
                 fs.unlinkSync(template);
             }
             else {

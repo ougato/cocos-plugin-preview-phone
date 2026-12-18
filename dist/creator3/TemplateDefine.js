@@ -1,25 +1,28 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PhoneDefine = void 0;
-// 可安全迁移的已发布文件摘要
-var PhoneDefine;
-(function (PhoneDefine) {
-    // 页面就绪后等待模块的上限，单位为毫秒
-    PhoneDefine.MODULE_TIMEOUT_MS = 1500;
-    // 页面启动保护上限，单位为毫秒
-    PhoneDefine.PAGE_TIMEOUT_MS = 8000;
-    // 扩展注册名与预览资源目录
-    PhoneDefine.NAME = "preview-phone";
+exports.TemplateDefine = void 0;
+const PhoneDefine_js_1 = require("../shared/PhoneDefine.js");
+// 仅用于 Creator 3.x 预览模板的归属检查与版本迁移
+var TemplateDefine;
+(function (TemplateDefine) {
+    // 模板使用当前插件注册名
+    const NAME = PhoneDefine_js_1.PhoneDefine.NAME;
+    // 1.2.0 与本版内容不同的浏览器模块
+    TemplateDefine.CAPSULE_RELEASE_HASHES = {
+        "CapsuleDefine.js": "29e65ee332d02abf3cacc68eaa03703d8e4e175cca69473a9abec22e20ad631d",
+        "Toolbar.js": "6847fcb9978eae91b35c2795bad19146f288778a95f2c1bf6873334b158c128d",
+        "WebDefine.js": "4d4c5ccee321516d05ba62144fcf49d71851ddf2d7185d49f863f6960f554c40",
+    };
     // 由 Creator 默认模板生成的文件标记
-    PhoneDefine.GENERATED = "<%# Creator preview extensions %>";
+    TemplateDefine.GENERATED = "<%# Creator preview extensions %>";
     // 项目统一分发器标记
-    PhoneDefine.DISPATCHER = "<%# creator-preview-entries-v1 %>";
+    TemplateDefine.DISPATCHER = "<%# creator-preview-entries-v1 %>";
     // 扩展存在时才渲染当前进程的入口
-    PhoneDefine.HOOK = `<% try { include("../extensions/${PhoneDefine.NAME}/package.json"); %><%- include("./${PhoneDefine.NAME}/entry.ejs") %><% } catch {} %>`;
+    TemplateDefine.HOOK = `<% try { include("../extensions/${NAME}/package.json"); %><%- include("./${NAME}/entry.ejs") %><% } catch {} %>`;
     // 仅允许移动或删除本扩展拥有的片段
-    PhoneDefine.OWNED = `\n        <%# ${PhoneDefine.NAME}:begin %>${PhoneDefine.HOOK}<%# ${PhoneDefine.NAME}:end %>`;
+    TemplateDefine.OWNED = `\n        <%# ${NAME}:begin %>${TemplateDefine.HOOK}<%# ${NAME}:end %>`;
     // 1.1.2 合并胶囊前的完整浏览器模块
-    PhoneDefine.PHONE_HASHES = {
+    TemplateDefine.PHONE_HASHES = {
         "DeviceDefine.js": "cf0d42757032dc4405282ecd7bb25c529ebca709123cd3d26461f628cdf377be",
         "Frame.js": "321b5beae50a84e2e29abfdec8583022cd88ddb44afb9b9901fee775baa83809",
         "Preview.js": "5cfc84cf28c784c619cd989239f27353fba9e94e69cc858f011efc72c8ca0110",
@@ -27,7 +30,7 @@ var PhoneDefine;
         "WebDefine.js": "ffc70f30c77d414ff69b7393e9341425d233becfd396b977490985d757177c95",
     };
     // 1.0.10 已发布的浏览器模块
-    PhoneDefine.STABLE_HASHES = {
+    TemplateDefine.STABLE_HASHES = {
         // 1.0.10 入口归属摘要
         "entry.ejs": "12b0f34ffbaa1a6e8d1d15c6309e08283ee90841952e15c8ab271b6bcfc99ca6",
         // DeviceDefine.js 归属摘要
@@ -42,7 +45,7 @@ var PhoneDefine;
         "WebDefine.js": "afbcbce358190c0d3dbd6d50d158269986d0226cf2e13d5313e25bd516783df6",
     };
     // 1.0.8 已发布的入口与浏览器模块，升级时仅接管内容匹配的文件
-    PhoneDefine.RELEASE_HASHES = {
+    TemplateDefine.RELEASE_HASHES = {
         // entry.ejs 归属摘要
         "entry.ejs": "585b96a8d2095e5b37df0b5ce3db735df098b5f5c85791dca79edd0bb847dc64",
         // DeviceDefine.js 归属摘要
@@ -57,7 +60,7 @@ var PhoneDefine;
         "WebDefine.js": "08ffc595c050de3ff87c8afaa5d0e6d1143f189ffdf4cff23070caabb654a2e6",
     };
     // 1.0.5 和 1.0.6 的异步入口及自动启动模块
-    PhoneDefine.PREVIOUS_HASHES = {
+    TemplateDefine.PREVIOUS_HASHES = {
         // 归一化进程号后的入口
         "entry.ejs": "e50bf90c40c7b465f3968e135f821f0db0e8237276ea6673def54019d964a823",
         // 引擎就绪前使用机型尺寸之前的样式
@@ -68,7 +71,7 @@ var PhoneDefine;
         "Preview.js": "0b66be725b4d54358d230b245f6ce4eff92126531169d4d609f61b482b2f7cec",
     };
     // 已用于测试项目及 1.0.7 的首帧模块
-    PhoneDefine.TOOLBAR_HASHES = {
+    TemplateDefine.TOOLBAR_HASHES = {
         // 1.0.7 原生标签回填前的工具栏
         "Toolbar.js": "ff5e6647d9342cd79a4d34eeebc650dce9050c47ff815b23b1a25d125cecf12b",
         // 仅保护工具栏的入口
@@ -77,10 +80,10 @@ var PhoneDefine;
         "Preview.js": "ecd566837058a114a1185eb03f3893a6a2bbc0ed312225a0e968ebc523089c3c",
     };
     // 仅在生成目录标记匹配时校验
-    PhoneDefine.GENERATED_HASHES = {
+    TemplateDefine.GENERATED_HASHES = {
         // 模块化前的单文件入口
         "preview.js": "c4f43ca765821a9e10a172a4fb144f5ebdf6725d82802930619c727600c8aeb9",
         // 归一化进程号后的模板脚本
         "entry.ejs": "3ea46bf85d4b9f92e9d45cf98ad59abd3700f4ce955b9f2cad65098d9d03d5cd",
     };
-})(PhoneDefine || (exports.PhoneDefine = PhoneDefine = {}));
+})(TemplateDefine || (exports.TemplateDefine = TemplateDefine = {}));

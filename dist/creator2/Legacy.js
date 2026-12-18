@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.installLegacy = installLegacy;
 const fs_1 = require("fs");
 const path_1 = require("path");
-const PhoneDefine_js_1 = require("./PhoneDefine.js");
+const PhoneDefine_js_1 = require("../shared/PhoneDefine.js");
 /**
  * 在 2.4 预览页面首绘前安装启动保护，仅提供手机预览的静态模块
  * @param {string} entry 预览入口

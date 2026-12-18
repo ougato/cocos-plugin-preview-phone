@@ -119,20 +119,20 @@ export var CapsuleDefine;
         <svg viewBox="0 0 88 32" preserveAspectRatio="none" fill="white" aria-hidden="true">
             <rect width="88" height="32" rx="16" fill="black" fill-opacity=".6"/>
             <rect x=".5" y=".5" width="87" height="31" rx="15.5" fill="none" stroke="white" stroke-opacity=".22"/>
-            <circle cx="13" cy="16.5" r="2.3"/><circle cx="21.5" cy="16.5" r="3.4"/><circle cx="30" cy="16.5" r="2.3"/>
+            <circle cx="13" cy="16" r="2.3"/><circle cx="21.5" cy="16" r="3.4"/><circle cx="30" cy="16" r="2.3"/>
             <rect x="44" y="7" width="1" height="18" opacity=".25"/>
-            <circle cx="65.5" cy="16.5" r="7.5" fill="none" stroke="white" stroke-width="2"/>
-            <circle cx="65.5" cy="16.5" r="3.1"/>
+            <circle cx="65.5" cy="16" r="7.5" fill="none" stroke="white" stroke-width="2"/>
+            <circle cx="65.5" cy="16" r="3.1"/>
         </svg>`;
-    // 抖音图标轴线高于胶囊中心
+    // 抖音圆点与圆环共用背景中线
     CapsuleDefine.LIGHT = `
         <svg viewBox="0 0 80 32" preserveAspectRatio="none" fill="#141414" aria-hidden="true">
             <rect width="80" height="32" rx="11" fill="white" fill-opacity=".5"/>
             <rect x=".5" y=".5" width="79" height="31" rx="10.5" fill="none" stroke="black" stroke-opacity=".15"/>
-            <circle cx="14" cy="14" r="1.6"/><circle cx="20.5" cy="14" r="1.6"/><circle cx="27" cy="14" r="1.6"/>
+            <circle cx="14" cy="16" r="1.6"/><circle cx="20.5" cy="16" r="1.6"/><circle cx="27" cy="16" r="1.6"/>
             <rect x="40" y="5" width="1" height="22" opacity=".18"/>
-            <circle cx="59" cy="14" r="7" fill="none" stroke="#141414" stroke-width="2"/>
-            <circle cx="59" cy="14" r="3"/>
+            <circle cx="59" cy="16" r="7" fill="none" stroke="#141414" stroke-width="2"/>
+            <circle cx="59" cy="16" r="3"/>
         </svg>`;
     // 胶囊位置以未缩放的手机屏幕为基准
     CapsuleDefine.HEIGHT = 32;
