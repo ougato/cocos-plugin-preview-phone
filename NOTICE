@@ -1,3 +1,34 @@
+Preview Phone - Third-party notices
+
+Phone Sim - Device frames (MIT)
+https://github.com/kandelucky/phone-sim/tree/8071dd3
+
+MIT License
+
+Copyright (c) 2026 Lasha Kandelaki
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Chromium DevTools - Device data (BSD 3-Clause)
+https://github.com/ChromeDevTools/devtools-frontend/blob/ce747ba6d7667475f703f39092a85faa18c7ecac/front_end/models/emulation/EmulatedDevices.ts
+
 // Copyright 2014 The Chromium Authors
 //
 // Redistribution and use in source and binary forms, with or without

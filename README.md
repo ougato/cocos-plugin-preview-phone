@@ -64,11 +64,11 @@
     git submodule update --remote -- extensions/preview-phone
     ```
 
-- 切换到指定版本，例如 `v1.1.0`
+- 切换到指定版本，例如 `v1.1.1`
 
     ```sh
     git -C extensions/preview-phone fetch --tags
-    git -C extensions/preview-phone switch --detach v1.1.0
+    git -C extensions/preview-phone switch --detach v1.1.1
     ```
 
 - 提交子模块指针后，团队成员拉取项目并执行以下命令同步插件
@@ -100,8 +100,3 @@
 ## 授权说明
 
 [MIT 许可证](LICENSE)
-
-- 机身设计参考
-    - [Phone Sim](https://github.com/kandelucky/phone-sim/tree/8071dd3) · [MIT 许可证](docs/phone-sim.LICENSE)
-- 设备数据参考
-    - [Chromium DevTools](https://github.com/ChromeDevTools/devtools-frontend/blob/ce747ba6d7667475f703f39092a85faa18c7ecac/front_end/models/emulation/EmulatedDevices.ts) · [BSD 3-Clause 许可证](docs/chromium.LICENSE)
