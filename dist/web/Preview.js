@@ -96,6 +96,7 @@ export default class Preview {
         const capsule = new Capsule(controls, shell, signal, queueUpdate);
         // 下拉框使用实际触发器的位置，避免浏览器丢失 CSS 锚点
         const menuTriggers = toolbar.querySelectorAll("#view-select, select:not([data-preview-accessory] select)");
+        const menuMeasure = document.createElement("canvas").getContext("2d");
         /**
          * 按当前窗口计算各下拉菜单的可见区域
          */
@@ -107,7 +108,19 @@ export default class Preview {
                 if (!rect.width || !rect.height) {
                     continue;
                 }
-                const menuWidth = Math.min(parseFloat(getComputedStyle(trigger).getPropertyValue("--menu-width")), Math.max(1, width - 16));
+                const style = getComputedStyle(trigger);
+                let preferredWidth = parseFloat(style.getPropertyValue("--menu-width"));
+                if (menuMeasure) {
+                    menuMeasure.font = WebDefine.MENU_ITEM_FONT;
+                    for (const item of trigger.querySelectorAll("li[data-device], option, optgroup")) {
+                        const label = item instanceof HTMLOptionElement || item instanceof HTMLOptGroupElement
+                            ? item.label
+                            : item.textContent?.trim().replace(/\s+/g, " ") ?? "";
+                        const labelWidth = Math.ceil(menuMeasure.measureText(label).width);
+                        preferredWidth = Math.max(preferredWidth, labelWidth + WebDefine.MENU_LABEL_SPACE);
+                    }
+                }
+                const menuWidth = Math.min(preferredWidth, Math.max(1, width - 16));
                 const center = rect.left + (rect.width - menuWidth) / 2;
                 let aligned = center;
                 if (center < 8) {

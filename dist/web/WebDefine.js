@@ -19,8 +19,12 @@ export var WebDefine;
     WebDefine.DEFAULT_WIDTH = 390;
     // 自定义初始高度，单位为逻辑像素
     WebDefine.DEFAULT_HEIGHT = 844;
+    // 下拉文字两侧的内边距、选中标识、滚动条及边框预留，单位为像素
+    WebDefine.MENU_LABEL_SPACE = 60;
     // 原生全屏选项缺少宽高时的默认显示
     WebDefine.FULLSCREEN_SIZE = " (960X640)";
+    // 两种预览模式的菜单选项字体
+    WebDefine.MENU_ITEM_FONT = "400 12px/18px system-ui,sans-serif";
     // 自定义机型标识
     WebDefine.CUSTOM_MODEL = "custom";
     // 缺少已保存机型时的默认选择
@@ -96,6 +100,7 @@ export var WebDefine;
         .preview-phone-toolbar select#preview-phone-model,
         .preview-phone-toolbar select:not([data-preview-accessory] select) {
             appearance:none; height:32px; padding:0 30px 0 var(--preview-select-start, 10px);
+            white-space:nowrap;
             background-image:var(--preview-chevron);
             background-position:right 10px center; background-size:12px; background-repeat:no-repeat;
         }
@@ -146,23 +151,23 @@ export var WebDefine;
         }
         .preview-phone-toolbar select optgroup {
             margin:0; padding:0; color:#a7b7cb; font:600 12px/26px system-ui,sans-serif;
-            text-indent:4px;
+            text-indent:4px; white-space:nowrap;
         }
         .preview-phone-toolbar select optgroup + optgroup {
             margin-top:8px; padding-top:6px; border-top:1px solid #343e4a;
         }
         .preview-phone-toolbar #view-select li,
         .preview-phone-toolbar select option {
-            box-sizing:border-box; min-height:32px; margin:0; padding:0 10px; border-radius:6px;
-            color:#eaf1fa; font:400 12px/18px system-ui,sans-serif; text-indent:0; cursor:pointer;
+            box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:7px 10px; border-radius:6px;
+            color:#eaf1fa; font:${WebDefine.MENU_ITEM_FONT}; text-indent:0; cursor:pointer;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
         }
         .preview-phone-toolbar #view-select li[data-device] {
-            display:flex; align-items:center; gap:8px; padding-block:6px;
-            height:auto; white-space:normal; overflow-wrap:anywhere;
+            display:block; position:relative; height:32px; padding-right:30px;
         }
         .preview-phone-toolbar #view-select li[data-device].selected::after {
-            content:""; flex:none; margin-left:auto; width:5px; height:9px;
-            border:solid #c5c6ff; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+            content:""; position:absolute; right:12px; top:50%; width:5px; height:9px;
+            border:solid #c5c6ff; border-width:0 1.5px 1.5px 0; transform:translateY(-50%) rotate(45deg);
         }
         .preview-phone-toolbar #view-select li[data-device] + li[data-device],
         .preview-phone-toolbar select option + option { margin-top:2px; }
@@ -218,7 +223,7 @@ export var WebDefine;
             .preview-phone-toolbar select:not([data-preview-accessory] select)::picker(select) {
                 max-height:var(--menu-height); overflow:hidden auto;
             }
-            .preview-phone-toolbar select option { display:flex; align-items:center; gap:8px; white-space:normal; overflow-wrap:anywhere; }
+            .preview-phone-toolbar select option { display:flex; align-items:center; gap:8px; height:32px; }
             .preview-phone-toolbar select option::checkmark { order:1; margin-left:auto; color:#c5c6ff; }
             .preview-phone-toolbar select option:checked:focus-visible { outline:1px solid #8389c6; outline-offset:-1px; }
             .preview-phone-toolbar select:not([data-preview-accessory] select)::picker-icon { content:none; }
