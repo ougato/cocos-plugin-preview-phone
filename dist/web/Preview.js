@@ -128,6 +128,9 @@ export default class Preview {
         let pending = false;
         let fittedWidth = 0;
         let fittedHeight = 0;
+        let alignedWidth = 0;
+        let alignedHeight = 0;
+        let observedView;
         let safeGeometry = "";
         const canvas = document.querySelector("#GameCanvas");
         /**
@@ -147,6 +150,49 @@ export default class Preview {
             // 原生选择器可能先改画布，再同步渲染窗口
             if (Math.abs(target.width - canvas.width) >= 1 || Math.abs(target.height - canvas.height) >= 1) {
                 root.resize(canvas.width, canvas.height);
+            }
+        }
+        /**
+         * 重新对齐一次性 Widget，使已运行的场景适配新机型
+         * @param {PreviewEngine | undefined} engine 预览引擎
+         */
+        function alignOnceWidgets(engine) {
+            const widgetType = engine?.Widget;
+            const scene = engine?.director?.getScene?.();
+            if (!widgetType || !scene || !widgetType.AlignMode) {
+                return;
+            }
+            for (const widget of scene.getComponentsInChildren(widgetType)) {
+                if (!widget.enabledInHierarchy || widget.alignMode !== widgetType.AlignMode.ONCE) {
+                    continue;
+                }
+                // Creator 3.x 会跳过已完成一次对齐的组件，重新允许本次对齐
+                if (widget._hadAlignOnce === true) {
+                    widget._hadAlignOnce = false;
+                }
+                widget.updateAlignment();
+            }
+        }
+        /**
+         * 仅在引擎的实际可见尺寸变化时重新对齐
+         * @param {PreviewEngine | undefined} engine 预览引擎
+         */
+        function alignChangedViewport(engine) {
+            const visible = engine?.view?.getVisibleSize();
+            if (!visible || (visible.width === alignedWidth && visible.height === alignedHeight)) {
+                return;
+            }
+            alignedWidth = visible.width;
+            alignedHeight = visible.height;
+            alignOnceWidgets(engine);
+        }
+        /**
+         * 原生预览可能在机身调整后再次计算设计分辨率
+         */
+        function onResolutionChanged() {
+            const visible = observedView?.getVisibleSize();
+            if (applied && visible && (visible.width !== alignedWidth || visible.height !== alignedHeight)) {
+                queueUpdate();
             }
         }
         /**
@@ -211,6 +257,9 @@ export default class Preview {
             }
             notifyViewport(game.clientWidth, game.clientHeight, parseFloat(getComputedStyle(game).borderTopRightRadius) || 0);
             game.dispatchEvent(new Event(WebDefine.SAFE_AREA_EVENT));
+            alignChangedViewport(window.cc);
+            alignedWidth = 0;
+            alignedHeight = 0;
         }
         /**
          * 提交本次变更，失败时释放会话
@@ -391,7 +440,11 @@ export default class Preview {
                 && !waiting
                 && engine?.view
                 && canvas) {
-                const resized = canvas.clientWidth !== displayWidth || canvas.clientHeight !== displayHeight;
+                const frameSize = engine.view.getFrameSize();
+                const resized = frameSize.width !== displayWidth
+                    || frameSize.height !== displayHeight
+                    || canvas.clientWidth !== displayWidth
+                    || canvas.clientHeight !== displayHeight;
                 if (resized || geometry !== safeGeometry) {
                     safeGeometry = geometry;
                     notifyViewport(displayWidth, displayHeight, radius);
@@ -421,6 +474,14 @@ export default class Preview {
                 }
             }
             synchronizeRenderWindow(engine);
+            if (ready) {
+                if (observedView !== engine?.view) {
+                    observedView?.off("design-resolution-changed", onResolutionChanged);
+                    observedView = engine?.view;
+                    observedView?.on("design-resolution-changed", onResolutionChanged);
+                }
+                alignChangedViewport(engine);
+            }
             // 视口居中且尺寸正确时同时显示机身和装饰
             const screenRect = game.getBoundingClientRect();
             const wrapRect = wrap.getBoundingClientRect();
@@ -597,6 +658,7 @@ export default class Preview {
             clearTimeout(startupTimer);
             cancelAnimationFrame(animation);
             cancelFrame?.();
+            observedView?.off("design-resolution-changed", onResolutionChanged);
             if (applied) {
                 toolbar.classList.remove("preview-phone-model-active");
                 mode.value = WebDefine.Mode.NORMAL;

@@ -7,6 +7,8 @@ var TemplateDefine;
 (function (TemplateDefine) {
     // 模板使用当前插件注册名
     const NAME = PhoneDefine_js_1.PhoneDefine.NAME;
+    // 1.2.2 的 Preview.js 归属摘要
+    TemplateDefine.VIEWPORT_RELEASE_HASH = "20cad17c27ff6c00661b6fca7688355d912dd74b008e8744014adee995f37828";
     // 1.2.1 已发布的浏览器模块
     TemplateDefine.MENU_RELEASE_HASHES = {
         // 1.2.1 的 Preview.js 归属摘要

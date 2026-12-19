@@ -174,6 +174,7 @@ function install(script) {
             const previous = file === "entry.ejs.tmp" ? "entry.ejs" : file;
             const hash = checksum(previous, body);
             const knownModule = (oldLayout && TemplateDefine_js_1.TemplateDefine.PHONE_HASHES[previous] === hash)
+                || (previous === "Preview.js" && TemplateDefine_js_1.TemplateDefine.VIEWPORT_RELEASE_HASH === hash)
                 || TemplateDefine_js_1.TemplateDefine.MENU_RELEASE_HASHES[previous] === hash
                 || TemplateDefine_js_1.TemplateDefine.CAPSULE_RELEASE_HASHES[previous] === hash
                 || TemplateDefine_js_1.TemplateDefine.STABLE_HASHES[previous] === hash
