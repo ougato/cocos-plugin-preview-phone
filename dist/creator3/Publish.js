@@ -82,12 +82,6 @@ function install(script) {
     if (installed) {
         return installed.directory;
     }
-    // 统一分发器仍负责实际挂载，提前渲染的分支只提供可超时释放的样式
-    const guard = `<style id="${PhoneDefine_js_1.PhoneDefine.STARTUP_GUARD_ID}">${PhoneDefine_js_1.PhoneDefine.STARTUP_STYLE}</style>`
-        + `<script>{ const guard = document.currentScript.previousElementSibling; setTimeout(() => guard.remove(), ${PhoneDefine_js_1.PhoneDefine.PAGE_TIMEOUT_MS}); }</script>`;
-    const entryBody = "<% if (process.pid === " + process.pid + ") { %>"
-        + '<% if (typeof previewPhoneGuardOnly === "undefined" || !previewPhoneGuardOnly) { %>' + script
-        + "<% } else { %>" + guard + "<% } } %>";
     const root = path.join(Editor.Project.path, "preview-template");
     const template = path.join(root, "index.ejs");
     const directory = path.join(root, PhoneDefine_js_1.PhoneDefine.NAME);
@@ -105,6 +99,16 @@ function install(script) {
     const legacy = /^        <!-- preview-phone:start -->\r?\n        <script defer src="\.\/preview-phone\/preview\.js"><\/script>\r?\n        <!-- preview-phone:end -->\r?\n/m;
     const original = current.replace(legacy, "");
     const managed = original.includes(TemplateDefine_js_1.TemplateDefine.DISPATCHER);
+    const entryBody = "<% if (process.pid === " + process.pid + ") { %>"
+        + (managed
+            ? '<% if (typeof previewPhoneGuardOnly !== "undefined" && previewPhoneGuardOnly'
+                + ' && Editor.Package.getPackages({}).some(pkg => pkg?.name === "' + PhoneDefine_js_1.PhoneDefine.NAME + '"'
+                + ' && pkg.enable && !pkg.invalid && Number.isInteger(pkg.info?.previewOrder)'
+                + ' && pkg.info.previewOrder >= 0 && pkg.info.previewOrder <= 999'
+                + ' && typeof pkg.path === "string"'
+                + ' && pkg.path.replace(/\\\\/g, "/") === Editor.Project.path.replace(/\\\\/g, "/") + "/extensions/" + pkg.name)) { %>'
+            : "")
+        + script + (managed ? "<% } %>" : "") + "<% } %>";
     const early = /<\/head\s*>|<body(?:\s[^>]*)?>|<%-\s*include\(cocosToolBar[^%]*%>/i;
     const anchor = /<%-\s*include\(cocosTemplate[^%]*%>/;
     const html = /<\/body\s*>/gi;
@@ -149,7 +153,10 @@ function install(script) {
         const isLegacy = entries.includes("preview.js");
         const prior = Object.keys(TemplateDefine_js_1.TemplateDefine.PHONE_HASHES);
         const oldLayout = entries.length === prior.length + 2 && prior.every((key) => entries.includes(key));
-        const expected = isLegacy ? ["preview.js"] : oldLayout ? prior : [...files.keys()];
+        const beforeBoost = [...files.keys()].filter(file => file !== "Boost.js");
+        const previousLayout = entries.length === beforeBoost.length + 2
+            && beforeBoost.every(file => entries.includes(file));
+        const expected = isLegacy ? ["preview.js"] : oldLayout ? prior : previousLayout ? beforeBoost : [...files.keys()];
         const hasEntry = entries.includes("entry.ejs") || entries.includes("entry.ejs.tmp");
         const incomplete = !managedFiles
             || !entries.includes(".gitignore")
@@ -180,7 +187,11 @@ function install(script) {
             }
             const previous = file === "entry.ejs.tmp" ? "entry.ejs" : file;
             const hash = checksum(previous, body);
-            const knownModule = (oldLayout && TemplateDefine_js_1.TemplateDefine.PHONE_HASHES[previous] === hash)
+            const knownModule = TemplateDefine_js_1.TemplateDefine.FIRST_PAINT_RELEASE_HASHES[previous] === hash
+                || TemplateDefine_js_1.TemplateDefine.BEFORE_BOOST_MODULE_HASHES[previous] === hash
+                || TemplateDefine_js_1.TemplateDefine.FIRST_PAINT_VERIFIED_HASHES[previous] === hash
+                || (previous === "entry.ejs" && TemplateDefine_js_1.TemplateDefine.BEFORE_BOOST_ENTRY_HASHES.includes(hash))
+                || (oldLayout && TemplateDefine_js_1.TemplateDefine.PHONE_HASHES[previous] === hash)
                 || (previous === "entry.ejs" && TemplateDefine_js_1.TemplateDefine.STARTUP_RELEASE_HASH === hash)
                 || (previous === "WebDefine.js" && TemplateDefine_js_1.TemplateDefine.STARTUP_STYLE_RELEASE_HASH === hash)
                 || (previous === "Preview.js" && TemplateDefine_js_1.TemplateDefine.NORMAL_VIEWPORT_RELEASE_HASH === hash)
@@ -220,7 +231,7 @@ function install(script) {
                 created.set(dest, body);
             }
         }
-        // 自动模板提前挂载，统一分发器只提前安装首绘保护
+        // 在模板头部提前挂载，避免等到引擎加载完成
         let next = original;
         if (addition && early.test(original)) {
             const base = hasOwned ? original.replace(line, "") : original;

@@ -53,6 +53,41 @@ export default class Preview {
         const legacy = view.id === "opts-device";
         const undo = this._undo;
         const { mode, model, safe, safeLabel, controls, customSize, customWidth, customHeight, body, shell, rotate, cutout, glassDetail, gesture, safeRect, } = Toolbar.mount(toolbar, game, view, undo);
+        // 普通模式沿用原生选择，预置首绘尺寸直至 Creator 写入内联宽高
+        if (!legacy && mode.value === WebDefine.Mode.NORMAL && !game.hasAttribute("style")) {
+            const value = view.getAttribute("value") || "Default";
+            const selected = [...view.querySelectorAll("li[data-device]")]
+                .find((item) => item.dataset.device === value);
+            const size = selected?.textContent?.match(/\((\d+)X(\d+)\)\s*$/i);
+            // 跨版本保存的设备名可能已失效，沿用 Creator 的默认尺寸
+            const fallback = !selected && Boolean(view.querySelector('li[data-device="Default"]'));
+            if (size || fallback) {
+                const nativeWidth = size ? Number(size[1]) : 960;
+                const nativeHeight = size ? Number(size[2]) : 640;
+                const landscape = Boolean(rotate?.classList.contains("checked"));
+                const width = landscape ? nativeHeight : nativeWidth;
+                const height = landscape ? nativeWidth : nativeHeight;
+                wrap.style.setProperty("--preview-phone-native-width", width + "px");
+                wrap.style.setProperty("--preview-phone-native-height", height + "px");
+                wrap.classList.add("preview-phone-native-starting");
+                const release = () => {
+                    wrap.classList.remove("preview-phone-native-starting");
+                    wrap.style.removeProperty("--preview-phone-native-width");
+                    wrap.style.removeProperty("--preview-phone-native-height");
+                };
+                const nativeObserver = new MutationObserver(() => {
+                    if (game.style.width && game.style.height) {
+                        nativeObserver.disconnect();
+                        release();
+                    }
+                });
+                nativeObserver.observe(game, { attributes: true, attributeFilter: ["style"] });
+                undo.push(() => {
+                    nativeObserver.disconnect();
+                    release();
+                });
+            }
+        }
         const devices = DeviceDefine.MODELS;
         let customDimensions = { width: customWidth.valueAsNumber, height: customHeight.valueAsNumber };
         const controller = new AbortController();

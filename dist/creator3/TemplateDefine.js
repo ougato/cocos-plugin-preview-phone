@@ -7,6 +7,37 @@ var TemplateDefine;
 (function (TemplateDefine) {
     // 模板使用当前插件注册名
     const NAME = PhoneDefine_js_1.PhoneDefine.NAME;
+    // 1.2.4 的入口及浏览器模块归属摘要
+    TemplateDefine.FIRST_PAINT_RELEASE_HASHES = {
+        // 入口归属摘要
+        "entry.ejs": "f3e4f912ff9579369ba1ec719b3205d02bdcdde53fde62320b2bcf2070590bba",
+        // 浏览器样式归属摘要
+        "WebDefine.js": "ac57b50340ad61c44efed95c899a80c0d3f89dad0984e32f317d7fd07ed02e4f",
+        // 浏览器预览模块归属摘要
+        "Preview.js": "8d9b6263e02d41d1cf9fb92cc40ade15d077ea4c27a413436b10010ca2a7c825",
+    };
+    // 1.2.4 与首绘修复的已知入口摘要
+    TemplateDefine.BEFORE_BOOST_ENTRY_HASHES = [
+        TemplateDefine.FIRST_PAINT_RELEASE_HASHES["entry.ejs"],
+        "8e92803bbfdf7e6e396ce567770f1930658e4e080edb94695fb40ef1f8bbde56",
+        "497530d726a8f86c65af78079907425264254a0de72747fe221aaae230a26741",
+        "25640074ef57e6489d571069c6dd8215ff4af907cfc6758a11431fbab8627837",
+        "f548633ddf4952bd47bf8f5b5b9688e7653173adfc9f440b258498f2df7b288d",
+    ];
+    // 首绘修复期间生成的浏览器模块摘要
+    TemplateDefine.BEFORE_BOOST_MODULE_HASHES = {
+        // 浏览器预览模块
+        "Preview.js": "371595734b6fd6a3e5a1e81646b408ff30bfcd60c5283568b6cb753691ca7185",
+        // 浏览器样式
+        "WebDefine.js": "bc09aa84de462228f0f85e98a348cb3aa80d9cadad94029fd1bcf3d222e3111f",
+    };
+    // 首绘验收产物的浏览器模块摘要
+    TemplateDefine.FIRST_PAINT_VERIFIED_HASHES = {
+        // 浏览器预览模块
+        "Preview.js": "4773ef3121a36c3086cf00c30e12d6ebb05f409fe5620e4fc39ea4fc6142e609",
+        // 浏览器样式
+        "WebDefine.js": "c9e6d89b7d228d8ad9aac5888499d41cc899713098cb2c81228c75982f798d0a",
+    };
     // 1.2.3 的 WebDefine.js 归属摘要
     TemplateDefine.STARTUP_STYLE_RELEASE_HASH = "a689e7964234045771322ea4e81cdfd866dc2f17e00d8341bacf2bcbe90eb463";
     // 1.2.3 的入口归属摘要
@@ -36,7 +67,7 @@ var TemplateDefine;
     TemplateDefine.HOOK = `<% try { include("../extensions/${NAME}/package.json"); %><%- include("./${NAME}/entry.ejs") %><% } catch {} %>`;
     // 仅允许移动或删除本扩展拥有的片段
     TemplateDefine.OWNED = `\n        <%# ${NAME}:begin %>${TemplateDefine.HOOK}<%# ${NAME}:end %>`;
-    // 统一分发器较晚执行时，仅在 head 中预置本插件的首绘保护
+    // 统一分发器较晚执行时，在 head 中插入本插件的入口
     TemplateDefine.GUARD_OWNED = `\n        <%# ${NAME}:guard-begin %><% try { include("../extensions/${NAME}/package.json"); %>`
         + `<%- include("./${NAME}/entry.ejs", { previewPhoneGuardOnly: true }) %><% } catch {} %><%# ${NAME}:guard-end %>`;
     // 1.1.2 合并胶囊前的完整浏览器模块

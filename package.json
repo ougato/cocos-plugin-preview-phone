@@ -1,10 +1,25 @@
 {
     "name": "preview-phone",
     "title": "手机预览",
-    "version": "1.2.4",
+    "version": "1.3.0",
     "license": "MIT",
     "package_version": 2,
     "editor": "2.4.13 || 2.4.14 || 2.4.15 || >=3.8.0 <3.8.9",
     "main": "./dist/Main.js",
-    "previewOrder": 10
+    "previewOrder": 10,
+    "contributions": {
+        "server": "./dist/Main.js",
+        "messages": {
+            "programming:compile-start": {
+                "methods": [
+                    "compileStarted"
+                ]
+            },
+            "programming:pack-build-end": {
+                "methods": [
+                    "packFinished"
+                ]
+            }
+        }
+    }
 }
