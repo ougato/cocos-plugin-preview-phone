@@ -7,6 +7,13 @@ var TemplateDefine;
 (function (TemplateDefine) {
     // 模板使用当前插件注册名
     const NAME = PhoneDefine_js_1.PhoneDefine.NAME;
+    // 1.2.1 已发布的浏览器模块
+    TemplateDefine.MENU_RELEASE_HASHES = {
+        // 1.2.1 的 Preview.js 归属摘要
+        "Preview.js": "92ad284f579ebbe7dafc36f44d86cb4b8c902d46e3722b110e77b7bb4df8e4c3",
+        // 1.2.1 的 WebDefine.js 归属摘要
+        "WebDefine.js": "71adc5d7d8ad371362b2353ece0619ab46b3899d3d717b61c7a20ff5c4e9af68",
+    };
     // 1.2.0 与本版内容不同的浏览器模块
     TemplateDefine.CAPSULE_RELEASE_HASHES = {
         "CapsuleDefine.js": "29e65ee332d02abf3cacc68eaa03703d8e4e175cca69473a9abec22e20ad631d",

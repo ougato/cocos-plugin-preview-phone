@@ -59,6 +59,55 @@ export default class Preview {
         const signal = controller.signal;
         const options = { signal: signal };
         const capsule = new Capsule(controls, shell, signal, queueUpdate);
+        // 下拉框使用实际触发器的位置，避免浏览器丢失 CSS 锚点
+        const menuTriggers = toolbar.querySelectorAll("#view-select, select:not([data-preview-accessory] select)");
+        /**
+         * 按当前窗口计算各下拉菜单的可见区域
+         */
+        function positionMenus() {
+            const width = document.documentElement.clientWidth;
+            const height = document.documentElement.clientHeight;
+            for (const trigger of menuTriggers) {
+                const rect = trigger.getBoundingClientRect();
+                if (!rect.width || !rect.height) {
+                    continue;
+                }
+                const menuWidth = Math.min(parseFloat(getComputedStyle(trigger).getPropertyValue("--menu-width")), Math.max(1, width - 16));
+                const center = rect.left + (rect.width - menuWidth) / 2;
+                let aligned = center;
+                if (center < 8) {
+                    aligned = rect.left;
+                }
+                else if (center + menuWidth > width - 8) {
+                    aligned = rect.right - menuWidth;
+                }
+                const left = Math.max(8, Math.min(aligned, width - menuWidth - 8));
+                const below = height - rect.bottom - 13;
+                const above = rect.top - 13;
+                const preferredHeight = Math.min(380, height * 0.55);
+                const openAbove = below < preferredHeight && above > below;
+                const available = Math.max(1, openAbove ? above : below);
+                trigger.style.setProperty("--menu-fit-width", menuWidth + "px");
+                trigger.style.setProperty("--menu-left", left + "px");
+                trigger.style.setProperty("--menu-top", openAbove ? "auto" : rect.bottom + 5 + "px");
+                trigger.style.setProperty("--menu-bottom", openAbove ? height - rect.top + 5 + "px" : "auto");
+                trigger.style.setProperty("--menu-height", Math.min(preferredHeight, available) + "px");
+            }
+        }
+        toolbar.addEventListener("pointerdown", positionMenus, { signal: signal, capture: true });
+        toolbar.addEventListener("keydown", positionMenus, { signal: signal, capture: true });
+        toolbar.addEventListener("focusin", positionMenus, options);
+        window.addEventListener("resize", positionMenus, options);
+        const menuObserver = new ResizeObserver(positionMenus);
+        menuObserver.observe(toolbar);
+        undo.push(() => {
+            menuObserver.disconnect();
+            for (const trigger of menuTriggers) {
+                for (const property of ["--menu-fit-width", "--menu-left", "--menu-top", "--menu-bottom", "--menu-height"]) {
+                    trigger.style.removeProperty(property);
+                }
+            }
+        });
         let animation = 0;
         let retries = WebDefine.LAYOUT_RETRIES;
         let selectionDirty = false;
