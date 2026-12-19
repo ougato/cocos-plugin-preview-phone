@@ -7,6 +7,12 @@ var TemplateDefine;
 (function (TemplateDefine) {
     // 模板使用当前插件注册名
     const NAME = PhoneDefine_js_1.PhoneDefine.NAME;
+    // 1.2.3 的 WebDefine.js 归属摘要
+    TemplateDefine.STARTUP_STYLE_RELEASE_HASH = "a689e7964234045771322ea4e81cdfd866dc2f17e00d8341bacf2bcbe90eb463";
+    // 1.2.3 的入口归属摘要
+    TemplateDefine.STARTUP_RELEASE_HASH = "f90f9ad67b36d8db95b798537bb173cfb9c4989551d021836bbb065a5456f875";
+    // 1.2.3 的 Preview.js 归属摘要
+    TemplateDefine.NORMAL_VIEWPORT_RELEASE_HASH = "7bb8c920a776024277be843fef0e8223fa0abc8a123924d5cb9c27980dd7939b";
     // 1.2.2 的 Preview.js 归属摘要
     TemplateDefine.VIEWPORT_RELEASE_HASH = "20cad17c27ff6c00661b6fca7688355d912dd74b008e8744014adee995f37828";
     // 1.2.1 已发布的浏览器模块
@@ -30,6 +36,9 @@ var TemplateDefine;
     TemplateDefine.HOOK = `<% try { include("../extensions/${NAME}/package.json"); %><%- include("./${NAME}/entry.ejs") %><% } catch {} %>`;
     // 仅允许移动或删除本扩展拥有的片段
     TemplateDefine.OWNED = `\n        <%# ${NAME}:begin %>${TemplateDefine.HOOK}<%# ${NAME}:end %>`;
+    // 统一分发器较晚执行时，仅在 head 中预置本插件的首绘保护
+    TemplateDefine.GUARD_OWNED = `\n        <%# ${NAME}:guard-begin %><% try { include("../extensions/${NAME}/package.json"); %>`
+        + `<%- include("./${NAME}/entry.ejs", { previewPhoneGuardOnly: true }) %><% } catch {} %><%# ${NAME}:guard-end %>`;
     // 1.1.2 合并胶囊前的完整浏览器模块
     TemplateDefine.PHONE_HASHES = {
         "DeviceDefine.js": "cf0d42757032dc4405282ecd7bb25c529ebca709123cd3d26461f628cdf377be",

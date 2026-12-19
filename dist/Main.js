@@ -17,18 +17,13 @@ function load() {
     try {
         const entry = `<script data-preview-toolbar="preview-phone-controls">{
             const entry = document.currentScript;
-            const guard = document.createElement("style");
-            guard.textContent = ".toolbar { visibility: hidden !important; }";
+            const guard = document.getElementById("${PhoneDefine_js_1.PhoneDefine.STARTUP_GUARD_ID}") || document.createElement("style");
+            guard.id = "${PhoneDefine_js_1.PhoneDefine.STARTUP_GUARD_ID}";
+            guard.textContent = \`${PhoneDefine_js_1.PhoneDefine.STARTUP_STYLE}\`;
 
-            try {
-                if (JSON.parse(localStorage.getItem("${name}:settings"))?.mode === "phone") {
-                    guard.textContent += "#GameDiv { visibility: hidden !important; }";
-                }
-            } catch {
-                // 存储不可用时沿用原生视口
+            if (!guard.isConnected) {
+                document.head.append(guard);
             }
-
-            document.head.append(guard);
 
             const release = () => {
                 clearTimeout(timer);

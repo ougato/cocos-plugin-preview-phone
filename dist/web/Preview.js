@@ -191,7 +191,7 @@ export default class Preview {
          */
         function onResolutionChanged() {
             const visible = observedView?.getVisibleSize();
-            if (applied && visible && (visible.width !== alignedWidth || visible.height !== alignedHeight)) {
+            if (visible && (visible.width !== alignedWidth || visible.height !== alignedHeight)) {
                 queueUpdate();
             }
         }
@@ -258,8 +258,6 @@ export default class Preview {
             notifyViewport(game.clientWidth, game.clientHeight, parseFloat(getComputedStyle(game).borderTopRightRadius) || 0);
             game.dispatchEvent(new Event(WebDefine.SAFE_AREA_EVENT));
             alignChangedViewport(window.cc);
-            alignedWidth = 0;
-            alignedHeight = 0;
         }
         /**
          * 提交本次变更，失败时释放会话
@@ -292,6 +290,11 @@ export default class Preview {
             const ready = legacy
                 ? canvas?.parentElement?.id === "Cocos2dGameContainer" && engine?.view?.setCanvasSize
                 : engine?.game?.inited && engine.screen;
+            if (ready && observedView !== engine?.view) {
+                observedView?.off("design-resolution-changed", onResolutionChanged);
+                observedView = engine?.view;
+                observedView?.on("design-resolution-changed", onResolutionChanged);
+            }
             const waiting = active
                 && !ready
                 && performance.now() < deadline;
@@ -331,6 +334,9 @@ export default class Preview {
                 }
                 applied = false;
                 synchronizeRenderWindow(engine);
+                if (ready) {
+                    alignChangedViewport(engine);
+                }
                 return;
             }
             applied = true;
@@ -475,11 +481,6 @@ export default class Preview {
             }
             synchronizeRenderWindow(engine);
             if (ready) {
-                if (observedView !== engine?.view) {
-                    observedView?.off("design-resolution-changed", onResolutionChanged);
-                    observedView = engine?.view;
-                    observedView?.on("design-resolution-changed", onResolutionChanged);
-                }
                 alignChangedViewport(engine);
             }
             // 视口居中且尺寸正确时同时显示机身和装饰
@@ -501,13 +502,22 @@ export default class Preview {
             }
         }
         /**
-         * 单帧合并多次选择，暂停时切回浏览器帧
+         * 合并视口改变，Creator 2.4 在当前任务结束前完成对齐
          */
         function queueUpdate() {
             if (pending || signal.aborted) {
                 return;
             }
             pending = true;
+            // 2.4 的渲染帧先于浏览器 RAF 回调，必须在原生尺寸更新后的微任务完成布局
+            if (legacy) {
+                queueMicrotask(() => {
+                    if (!signal.aborted) {
+                        update();
+                    }
+                });
+                return;
+            }
             const engine = window.cc;
             const begin = engine?.Director?.EVENT_BEGIN_FRAME;
             if (engine?.game?.inited

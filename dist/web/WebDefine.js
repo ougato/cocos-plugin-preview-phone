@@ -372,6 +372,12 @@ export var WebDefine;
                 width:auto; min-width:0; max-width:100%; --preview-select-start:10px;
             }
         }
+        .toolbar.preview-phone-toolbar.disabled { position:relative; isolation:isolate; opacity:1; }
+        .toolbar.preview-phone-toolbar.disabled::before {
+            content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; visibility:visible; background:inherit;
+        }
+        .toolbar.preview-phone-toolbar.disabled ~ .content #GameDiv { visibility:hidden !important; }
+        .toolbar.preview-phone-toolbar.disabled ~ .content #GameDiv #error { visibility:visible !important; }
         #preview-phone-model[hidden], .toolbar.preview-phone-model-active :is(#view-select, #opts-device) { display:none; }
         .preview-phone-toolbar #opts-device { max-width:300px; min-width:0; }
         .content:has(> .contentWrap > #GameDiv.preview-phone-active) {

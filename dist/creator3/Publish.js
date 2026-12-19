@@ -82,7 +82,12 @@ function install(script) {
     if (installed) {
         return installed.directory;
     }
-    const entryBody = "<% if (process.pid === " + process.pid + ") { %>" + script + "<% } %>";
+    // 统一分发器仍负责实际挂载，提前渲染的分支只提供可超时释放的样式
+    const guard = `<style id="${PhoneDefine_js_1.PhoneDefine.STARTUP_GUARD_ID}">${PhoneDefine_js_1.PhoneDefine.STARTUP_STYLE}</style>`
+        + `<script>{ const guard = document.currentScript.previousElementSibling; setTimeout(() => guard.remove(), ${PhoneDefine_js_1.PhoneDefine.PAGE_TIMEOUT_MS}); }</script>`;
+    const entryBody = "<% if (process.pid === " + process.pid + ") { %>"
+        + '<% if (typeof previewPhoneGuardOnly === "undefined" || !previewPhoneGuardOnly) { %>' + script
+        + "<% } else { %>" + guard + "<% } } %>";
     const root = path.join(Editor.Project.path, "preview-template");
     const template = path.join(root, "index.ejs");
     const directory = path.join(root, PhoneDefine_js_1.PhoneDefine.NAME);
@@ -111,14 +116,16 @@ function install(script) {
         throw new Error("模板缺少 Creator 启动入口或唯一的 body 结束标签，未修改模板");
     }
     if (original.split(TemplateDefine_js_1.TemplateDefine.HOOK).length > 2
+        || original.split(TemplateDefine_js_1.TemplateDefine.GUARD_OWNED.trim()).length > 2
         || original.split(TemplateDefine_js_1.TemplateDefine.DISPATCHER).length > 2) {
         throw new Error("预览模板包含重复入口");
     }
-    const windowsLine = TemplateDefine_js_1.TemplateDefine.OWNED.replace("\n", "\r\n");
-    const line = original.includes(windowsLine) ? windowsLine : TemplateDefine_js_1.TemplateDefine.OWNED;
+    const owned = managed ? TemplateDefine_js_1.TemplateDefine.GUARD_OWNED : TemplateDefine_js_1.TemplateDefine.OWNED;
+    const windowsLine = owned.replace("\n", "\r\n");
+    const line = original.includes(windowsLine) ? windowsLine : owned;
     const hasOwned = original.includes(line);
-    const needsHook = hasOwned || !original.includes(TemplateDefine_js_1.TemplateDefine.HOOK);
-    const addition = !managed && needsHook ? line : "";
+    const needsHook = managed || hasOwned || !original.includes(TemplateDefine_js_1.TemplateDefine.HOOK);
+    const addition = needsHook ? line : "";
     const marker = path.join(directory, ".gitignore");
     const signature = "# " + PhoneDefine_js_1.PhoneDefine.NAME + " generated\n*\n";
     const source = path.join(__dirname, "..", "web");
@@ -174,6 +181,9 @@ function install(script) {
             const previous = file === "entry.ejs.tmp" ? "entry.ejs" : file;
             const hash = checksum(previous, body);
             const knownModule = (oldLayout && TemplateDefine_js_1.TemplateDefine.PHONE_HASHES[previous] === hash)
+                || (previous === "entry.ejs" && TemplateDefine_js_1.TemplateDefine.STARTUP_RELEASE_HASH === hash)
+                || (previous === "WebDefine.js" && TemplateDefine_js_1.TemplateDefine.STARTUP_STYLE_RELEASE_HASH === hash)
+                || (previous === "Preview.js" && TemplateDefine_js_1.TemplateDefine.NORMAL_VIEWPORT_RELEASE_HASH === hash)
                 || (previous === "Preview.js" && TemplateDefine_js_1.TemplateDefine.VIEWPORT_RELEASE_HASH === hash)
                 || TemplateDefine_js_1.TemplateDefine.MENU_RELEASE_HASHES[previous] === hash
                 || TemplateDefine_js_1.TemplateDefine.CAPSULE_RELEASE_HASHES[previous] === hash
@@ -210,7 +220,7 @@ function install(script) {
                 created.set(dest, body);
             }
         }
-        // 自动模板将唯一入口移至工具栏解析前，固定入口和项目统一分发器保持原样
+        // 自动模板提前挂载，统一分发器只提前安装首绘保护
         let next = original;
         if (addition && early.test(original)) {
             const base = hasOwned ? original.replace(line, "") : original;
@@ -275,7 +285,8 @@ function uninstall() {
     }
     if (addition && ordinary(template)) {
         const text = fs.readFileSync(template, "utf8");
-        const next = text.replace(TemplateDefine_js_1.TemplateDefine.OWNED.replace("\n", "\r\n"), "").replace(TemplateDefine_js_1.TemplateDefine.OWNED, "");
+        const owned = addition.replace(/\r\n/g, "\n");
+        const next = text.replace(owned.replace("\n", "\r\n"), "").replace(owned, "");
         if (text !== next) {
             if (next.startsWith(TemplateDefine_js_1.TemplateDefine.GENERATED) && next === stock()) {
                 fs.unlinkSync(template);
